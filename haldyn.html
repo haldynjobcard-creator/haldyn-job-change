@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Haldyn Glass Limited – Production Job Change Management System</title>
+  <style>
+    :root {
+      --navy: #0f4c81; --navy-dark: #0a365c; --bg: #f4f6f9; --card-bg: #ffffff;
+      --text: #1f2937; --muted: #6b7280; --border: #e5e7eb; --input-border: #d1d5db;
+      --blue-btn: #1d4ed8; --blue-btn-hover: #1e40af; --green-btn: #15803d;
+      --green-btn-hover: #166534; --red-btn: #dc2626; --accent-blue: #2563eb;
+      --accent-green: #16a34a; --accent-amber: #d97706; --accent-purple: #7c3aed;
+      --sheet-blue: #5b9bd5; --sheet-tint: #eef4fa; --sheet-border: #9fb7cf;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    .topbar { background: linear-gradient(90deg, var(--navy-dark) 0%, var(--navy) 100%); color: #fff; padding: 12px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo-box {
+      background: #fff;
+      padding: 4px 10px;
+      border-radius: 6px;
+      height: 46px;
+      min-width: 128px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .logo-box img { max-height: 38px; width: auto; object-fit: contain; display: block; }
+    .logo-fallback {
+      display: none;
+      line-height: 1.02;
+      font-weight: 800;
+      color: #1b365d;
+      font-size: 16px;
+      letter-spacing: -0.3px;
+      text-align: left;
+    }
+    .logo-fallback span { color: #e04f3e; font-size: 11px; font-weight: 700; margin-left: 2px; }
+    .logo-box.is-fallback img { display: none; }
+    .logo-box.is-fallback .logo-fallback { display: block; }
+    .brand-title { font-size: 16px; font-weight: 700; letter-spacing: .4px; }
+    .brand-sub { font-size: 12px; opacity: .9; }
+    .header-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+    .clock { font-size: 12px; opacity: .95; white-space: nowrap; }
+    .nav-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn { border: none; border-radius: 6px; padding: 7px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+    .btn:active { transform: scale(.98); }
+    .btn-primary { background: var(--blue-btn); color: #fff; } .btn-primary:hover { background: var(--blue-btn-hover); }
+    .btn-success { background: var(--green-btn); color: #fff; } .btn-success:hover { background: var(--green-btn-hover); }
+    .btn-ghost { background: rgba(255,255,255,.16); color: #fff; border: 1px solid rgba(255,255,255,.28); }
+    .btn-light { background: #fff; color: var(--text); border: 1px solid var(--input-border); }
+    .btn-danger { background: var(--red-btn); color: #fff; }
+    .container { width: 100%; max-width: 1180px; margin: 24px auto; padding: 0 18px; flex: 1; }
+    .hidden { display: none !important; }
+    .page-title { font-size: 26px; font-weight: 700; color: #111827; margin-bottom: 4px; }
+    .page-subtitle { font-size: 14px; color: var(--muted); margin-bottom: 20px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 28px; }
+    .stat-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 16px 18px; border-left: 4px solid var(--accent-blue); }
+    .stat-card:nth-child(2) { border-left-color: var(--accent-green); }
+    .stat-card:nth-child(3) { border-left-color: var(--accent-amber); }
+    .stat-card:nth-child(4) { border-left-color: var(--accent-purple); }
+    .stat-label { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+    .stat-value { font-size: 26px; font-weight: 800; color: #111827; }
+    .section-title { font-size: 19px; font-weight: 700; color: #111827; margin-bottom: 14px; }
+    .lines-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .empty-state { grid-column: 1 / -1; background: var(--card-bg); border: 1px dashed var(--input-border); border-radius: 10px; padding: 36px 20px; text-align: center; color: var(--muted); }
+    .empty-state p { margin-bottom: 14px; font-size: 14px; }
+    .line-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; min-height: 158px; }
+    .line-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .line-name { font-size: 16px; font-weight: 700; color: #111827; }
+    .badge { font-size: 10px; font-weight: 700; text-transform: uppercase; padding: 4px 8px; border-radius: 999px; letter-spacing: .4px; }
+    .badge-active, .badge-completed { background: #dcfce7; color: #15803d; }
+    .badge-created { background: #dbeafe; color: #1d4ed8; }
+    .line-status { font-size: 14px; font-weight: 600; color: #374151; margin-bottom: 4px; }
+    .line-hint { font-size: 12.5px; color: var(--muted); margin-bottom: 16px; }
+    .line-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .form-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 20px; }
+    .form-footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .jcc-sheet { background: #fff; border: 1.5px solid var(--sheet-border); color: #111827; font-size: 12px; }
+    .jcc-banner { display: grid; grid-template-columns: 180px 1fr; align-items: center; border-bottom: 2px solid var(--sheet-blue); padding: 10px 14px; background: #fff; }
+    .jcc-banner-title { text-align: center; font-size: 20px; font-weight: 800; letter-spacing: .8px; color: #111827; }
+    .jcc-summary-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 6px 12px; background: #f8fafc; border-bottom: 1px solid var(--sheet-border); font-size: 11px; color: #374151; font-weight: 600; }
+    .jcc-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .jcc-col { border-right: 1px solid var(--sheet-border); }
+    .jcc-col:last-child { border-right: none; }
+    .jcc-table { width: 100%; border-collapse: collapse; }
+    .jcc-sec-hdr td { background: var(--sheet-blue); color: #fff; font-weight: 700; font-size: 12px; padding: 6px 8px; border-top: 1px solid var(--sheet-border); border-bottom: 1px solid var(--sheet-border); }
+    .jcc-col-hdr td { background: var(--sheet-tint); color: var(--navy-dark); font-weight: 700; font-size: 11px; padding: 5px 8px; border-bottom: 1px solid var(--sheet-border); }
+    .jcc-table td { border-bottom: 1px solid #cbd5e1; padding: 0; vertical-align: middle; word-break: break-word; }
+    .jcc-table td + td { border-left: 1px solid #cbd5e1; }
+    .jcc-label { width: 56%; color: #1f2937; background: #fff; padding: 6px 8px !important; font-weight: 500; }
+    .jcc-val-cell { width: 44%; background: #fcfdff; }
+    .jcc-input, .jcc-select { width: 100%; border: none; background: transparent; padding: 6px 8px; font-size: 12px; font-weight: 600; color: #0f172a; outline: none; }
+    .jcc-input:focus, .jcc-select:focus { background: #eff6ff; box-shadow: inset 0 0 0 1.5px var(--blue-btn); }
+    .jcc-timing-label { width: 54%; background: #fff; padding: 6px 8px !important; font-weight: 500; }
+    .jcc-timing-cell { width: 23%; background: #fcfdff; }
+    .jcc-timing-input { width: 100%; border: none; background: transparent; padding: 6px 6px; font-size: 12px; font-weight: 600; text-align: center; color: #0f172a; outline: none; }
+    .jcc-textarea { width: 100%; min-height: 64px; border: none; resize: vertical; padding: 8px 10px; font-size: 12px; color: #0f172a; background: #fff; outline: none; display: block; }
+    .jcc-val-display { padding: 5px 8px !important; font-weight: 600; color: #0f172a; background: #fcfdff; }
+    .jcc-val-display.blank, .jcc-memo.blank, .jcc-timing-input.blank { color: #9ca3af; font-weight: 400; font-style: italic; }
+    .jcc-memo { padding: 8px 10px; min-height: 52px; white-space: pre-wrap; border-bottom: 1px solid var(--sheet-border); background: #fff; }
+    .history-header-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
+    .history-filters { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 10px; margin-bottom: 16px; padding: 14px; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; align-items: end; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 12px; font-weight: 700; color: #374151; }
+    .field input, .field select { width: 100%; padding: 8px 10px; border: 1px solid var(--input-border); border-radius: 6px; font-size: 13px; color: #111827; background: #fff; }
+    .history-meta { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; font-size: 13px; color: var(--muted); font-weight: 600; }
+    .history-list-page { display: flex; flex-direction: column; gap: 10px; }
+    .history-item { border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; font-size: 13.5px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: #fff; }
+    .history-item-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+    footer { text-align: center; padding: 24px 16px; font-size: 12.5px; color: var(--muted); }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,.55); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 1000; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: #fff; border-radius: 10px; width: 100%; max-width: 980px; max-height: 90vh; overflow-y: auto; padding: 22px; box-shadow: 0 20px 40px rgba(0,0,0,.25); }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 12px; }
+    .modal-title { font-size: 18px; font-weight: 700; }
+    .close-btn { background: transparent; border: none; font-size: 22px; cursor: pointer; color: var(--muted); }
+    .toast { position: fixed; bottom: 20px; right: 20px; background: #111827; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .25s ease; z-index: 2000; }
+    .toast.show { opacity: 1; }
+    @media (max-width: 900px) { .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lines-grid, .jcc-grid-2 { grid-template-columns: 1fr; } .history-filters { grid-template-columns: 1fr 1fr; } .jcc-col { border-right: none; } }
+    @media (max-width: 600px) { .header-right { align-items: flex-start; width: 100%; } .lines-grid, .history-filters { grid-template-columns: 1fr; } .form-card { padding: 12px; } .jcc-banner { grid-template-columns: 1fr; gap: 6px; } .jcc-banner-title { text-align: left; } }
+    @media print { body * { visibility: hidden; } #shareModal, #shareModal * { visibility: visible; } #shareModal { position: static; background: #fff; padding: 0; } .modal-header, .jcc-modal-actions { display: none !important; } .modal { box-shadow: none; max-height: none; padding: 0; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-box" data-logo-box>
+        <img alt="Haldyn Glass Ltd." />
+        <div class="logo-fallback">Haldyn<br/>Glass<span>Ltd.</span></div>
+      </div>
+      <div>
+        <div class="brand-title">HALDYN GLASS LIMITED</div>
+        <div class="brand-sub">Production Job Change Management System</div>
+      </div>
+    </div>
+    <div class="header-right" id="dashboardHeaderControls">
+      <div class="clock" id="clockText"></div>
+      <div class="nav-actions">
+        <button class="btn btn-primary" id="openNewJobBtn">+ New Job Change</button>
+        <button class="btn btn-ghost" id="openHistoryBtn">Job History</button>
+        <button class="btn btn-danger" id="logoutBtn">Logout</button>
+      </div>
+    </div>
+    <div class="nav-actions hidden" id="formHeaderControls"><button class="btn btn-ghost" id="backToDashboardBtn">&larr; Dashboard</button></div>
+    <div class="nav-actions hidden" id="historyHeaderControls"><button class="btn btn-ghost" id="historyBackToDashboardBtn">&larr; Dashboard</button></div>
+  </header>
+
+  <main class="container" id="dashboardView">
+    <h1 class="page-title">Production Dashboard</h1>
+    <p class="page-subtitle">Active production jobs</p>
+    <section class="stats-grid">
+      <div class="stat-card"><div class="stat-label">Production Lines</div><div class="stat-value" id="statLines">9</div></div>
+      <div class="stat-card"><div class="stat-label">Current Jobs</div><div class="stat-value" id="statCurrentJobs">0</div></div>
+      <div class="stat-card"><div class="stat-label">Job Cards Created Today</div><div class="stat-value" id="statToday">0</div></div>
+      <div class="stat-card"><div class="stat-label">Total Job Cards</div><div class="stat-value" id="statTotal">0</div></div>
+    </section>
+    <h2 class="section-title">Current Production Jobs</h2>
+    <section class="lines-grid" id="linesGrid"></section>
+  </main>
+
+  <main class="container hidden" id="jobFormView">
+    <div class="form-card">
+      <form id="checkSheetForm">
+        <div class="jcc-sheet">
+          <div class="jcc-banner">
+            <div class="logo-box" data-logo-box>
+              <img alt="Haldyn Glass Ltd." />
+              <div class="logo-fallback">Haldyn<br/>Glass<span>Ltd.</span></div>
+            </div>
+            <div class="jcc-banner-title">JOB CHANGE CARD</div>
+          </div>
+          <div class="jcc-grid-2">
+            <div class="jcc-col">
+              <table class="jcc-table">
+                <tr class="jcc-sec-hdr"><td colspan="2">Basic Details</td></tr>
+                <tr><td class="jcc-label"><label for="productionLine">Machine *</label></td><td class="jcc-val-cell"><select class="jcc-select" id="productionLine" name="Machine" required></select></td></tr>
+                <tr><td class="jcc-label"><label for="jobName">Job *</label></td><td class="jcc-val-cell"><input class="jcc-input" type="text" id="jobName" name="Job" placeholder="Enter job / bottle name" required /></td></tr>
+                <tr><td class="jcc-label"><label for="no_of_sections">No. of Sections</label></td><td class="jcc-val-cell"><input class="jcc-input" type="text" id="no_of_sections" name="No. of Sections" /></td></tr>
+                <tr><td class="jcc-label"><label for="jobOnDate">Job On Date *</label></td><td class="jcc-val-cell"><input class="jcc-input" type="date" id="jobOnDate" name="Job On Date" required /></td></tr>
+                <tr><td class="jcc-label"><label for="jobOffDate">Job Off Date</label></td><td class="jcc-val-cell"><input class="jcc-input" type="date" id="jobOffDate" name="Job Off Date" /></td></tr>
+                <tr><td class="jcc-label"><label for="sg_dg_tg">S/G, D/G, T/G</label></td><td class="jcc-val-cell"><input class="jcc-input" type="text" id="sg_dg_tg" name="S/G, D/G, T/G" /></td></tr>
+                <tr><td class="jcc-label"><label for="design_weight_grams">Design Weight (Grams)</label></td><td class="jcc-val-cell"><input class="jcc-input" type="text" id="design_weight_grams" name="Design Weight (Grams)" /></td></tr>
+                <tr><td class="jcc-label"><label for="speed_bpm">Speed (BPM)</label></td><td class="jcc-val-cell"><input class="jcc-input" type="text" id="speed_bpm" name="Speed (BPM)" /></td></tr>
+                <tr><td class="jcc-label"><label for="colour">Colour</label></td><td class="jcc-val-cell"><input class="jcc-input" type="text" id="colour" name="Colour" /></td></tr>
+                <tr><td class="jcc-label"><label for="operational_weight_grams">Operational Weight (Grams)</label></td><td class="jcc-val-cell"><input class="jcc-input" type="text" id="operational_weight_grams" name="Operational Weight (Grams)" /></td></tr>
+                <tr><td class="jcc-label"><label for="process">Process</label></td><td class="jcc-val-cell"><select class="jcc-select" id="process" name="Process"><option value=""></option><option value="NNPB">NNPB</option><option value="BB">BB</option><option value="PB">PB</option><option value="Other">Other</option></select></td></tr>
+                <tr><td class="jcc-label"><label for="best_efficiency">Best Efficiency</label></td><td class="jcc-val-cell"><input class="jcc-input" type="text" id="best_efficiency" name="Best Efficiency" /></td></tr>
+                <tr><td class="jcc-label"><label for="finish">Finish</label></td><td class="jcc-val-cell"><input class="jcc-input" type="text" id="finish" name="Finish" /></td></tr>
+                <tr><td class="jcc-label"><label for="foreheart_draw_mt">Foreheart Draw (MT)</label></td><td class="jcc-val-cell"><input class="jcc-input" type="text" id="foreheart_draw_mt" name="Foreheart Draw (MT)" /></td></tr>
+                <tr><td class="jcc-label"><label for="sheet_date">Date</label></td><td class="jcc-val-cell"><input class="jcc-input" type="date" id="sheet_date" name="Date" /></td></tr>
+                <tr><td class="jcc-label"><label for="feeder_type">Feeder Type</label></td><td class="jcc-val-cell"><select class="jcc-select" id="feeder_type" name="Feeder Type"><option value=""></option><option value="Single Gob">Single Gob</option><option value="Double Gob">Double Gob</option><option value="Triple Gob">Triple Gob</option><option value="Quad Gob">Quad Gob</option></select></td></tr>
+                <tr><td class="jcc-label"><label for="furnace_draw_mt">Furnace Draw (MT)</label></td><td class="jcc-val-cell"><input class="jcc-input" type="text" id="furnace_draw_mt" name="Furnace Draw (MT)" /></td></tr>
+                <tr><td class="jcc-label"><label for="temperature">Temperature</label></td><td class="jcc-val-cell"><input class="jcc-input" type="text" id="temperature" name="Temperature" /></td></tr>
+              </table>
+              <table class="jcc-table" id="machineSettingTable"><tr class="jcc-sec-hdr"><td colspan="2">Machine Setting - Pressure &amp; Others</td></tr></table>
+              <table class="jcc-table" id="timingContactTable"><tr class="jcc-sec-hdr"><td colspan="2">Timing / Contact</td></tr></table>
+              <table class="jcc-table"><tr class="jcc-sec-hdr"><td>Defects - Corrective Actions</td></tr><tr><td><textarea class="jcc-textarea" id="defects" name="Defects - Corrective Actions" placeholder="Enter Defects / Corrective Actions"></textarea></td></tr></table>
+              <table class="jcc-table"><tr class="jcc-sec-hdr"><td>Remarks</td></tr><tr><td><textarea class="jcc-textarea" id="remarks" name="Remarks" placeholder="Enter Remarks"></textarea></td></tr></table>
+            </div>
+            <div class="jcc-col">
+              <table class="jcc-table" id="feederSettingsTable"><tr class="jcc-sec-hdr"><td colspan="2">Feeder / Tube Settings</td></tr></table>
+              <table class="jcc-table" id="eventTimingFormTable"><tr class="jcc-sec-hdr"><td colspan="3">Event Timing (ON / OFF)</td></tr><tr class="jcc-col-hdr"><td>Event</td><td style="text-align:center;">ON</td><td style="text-align:center;">OFF</td></tr></table>
+            </div>
+          </div>
+        </div>
+        <div class="form-footer">
+          <button type="button" class="btn btn-light" id="cancelFormBtn">Cancel</button>
+          <button type="reset" class="btn btn-light" id="clearFormBtn">Clear Form</button>
+          <button type="button" class="btn btn-success" id="shareDraftReportBtn">Full Report / Share</button>
+          <button type="submit" class="btn btn-primary">Save &amp; Go to Dashboard</button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <main class="container hidden" id="historyView">
+    <div class="form-card">
+      <div class="history-header-bar">
+        <div>
+          <h1 class="page-title">Job History</h1>
+          <p class="page-subtitle" style="margin-bottom:0;">Search and filter all saved job change records by job name, line, date, or status.</p>
+        </div>
+      </div>
+      <div class="history-filters">
+        <div class="field"><label for="historySearchInput">Search (Job Name, Line, Date, Remarks, etc.)</label><input type="text" id="historySearchInput" placeholder="e.g. Line 30, 500ml Bottle, 2026-12-21..." /></div>
+        <div class="field"><label for="historyLineFilter">Production Line</label><select id="historyLineFilter"></select></div>
+        <div class="field"><label for="historyDateFilter">Job On Date</label><input type="date" id="historyDateFilter" /></div>
+        <div class="field"><label for="historyStatusFilter">Status</label><select id="historyStatusFilter"><option value="">All Statuses</option><option value="Created">Created</option><option value="Completed">Completed</option></select></div>
+        <button type="button" class="btn btn-light" id="resetHistoryFiltersBtn" style="height:36px;">Reset</button>
+      </div>
+      <div class="history-meta"><span id="historyCountText">Showing 0 records</span></div>
+      <div class="history-list-page" id="historyList"></div>
+    </div>
+  </main>
+
+  <footer>Haldyn Glass Limited | Production Job Change Management System</footer>
+
+  <div class="modal-backdrop" id="shareModal">
+    <div class="modal">
+      <div class="modal-header"><h3 class="modal-title">Job Change Card – Full Report</h3><button class="close-btn" id="closeShareModal">&times;</button></div>
+      <div id="jccReportContainer"></div>
+      <div class="jcc-modal-actions" style="display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:14px;">
+        <button type="button" class="btn btn-light" id="printReportBtn">Print Card</button>
+        <button type="button" class="btn btn-light" id="copyReportBtn">Copy Text Report</button>
+        <button type="button" class="btn btn-success" id="nativeShareBtn">Share via Device</button>
+        <button type="button" class="btn btn-primary" id="closeShareBtn">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const LOGO_SRC = "./images (1).jpg";
+    const STORAGE_KEY = "haldyn_job_change_state_v3";
+    const LINES = ["Line 30","Line 31","Line 32","Line 34","Line 35","Line 41","Line 42","Line 44","Line 45"];
+    const FEEDER_SETTINGS_FIELDS = ["Orifice Ring (mm)","Cooling Wind Arrangement","Equalizing","Tube Height (inch)","Blow Side","Middle","Plunger Height (inches)","Rear","Shear Cam (Degree)","Blowside","Working End","Plunger Cam (Degree)","Throat Riser","Scoop Size (No.)","Firing Order","Spout (Fining)","Trough Size (No.)","Conveyor Order","Gob Temp","Deflector (inch)"];
+    const MACHINE_SETTING_FIELDS = ["Final Blow Pressure (PSI)","Settle Blow Pressure (PSI)","Counter Blow Pressure (PSI)","Plunger Up Pressure (PSI)","Cooling Blower Pressure (mm)","Finish Cooling Pressure (bar)","Machine Phase","Distributor Phase","Pusher Phase","Stirrer Speed","Blank Holder","Mould Holder","Necking Arm","Funnel Arm","Main Conveyor Spacing (inch)","No. of Transfer Wheel Fingers","No. of Bottles Stack","Pocket Size / Plain","HE Coating (Y/N)","CE Coating (Y/N)","DFE (Y/N)","Cross Conveyor Speed/Spacing (inch)","Stacker Speed","Lehr Speed"];
+    const TIMING_CONTACT_FIELDS = ["Blank Contact (Baffle 1 ON to Blank open ON N/R)","Reheat (Blank open ON to Final blow ON)","Blow Contact (Final blow ON to Mould open ON)","Process Time (Blank contact to Reheat/Blow contact)","Plunger Spacer (P&B)"];
+    const EVENT_TIMING_ROWS = ["Blank Close","Blank Cooling","Funnel","Plunger Up","Baffle Down 1","Settle Blow","Baffle Down 2","Counter Blow","Blank Open","Plunger Down","Invert","N/R Open","Revert","Mould Close","Blow Head","Final Blow","Finish Cooling","Verti Flow","Mould Open","Take Out In","Take Out Out","Tong Close"];
+    const YES_NO_FIELDS = new Set(["HE Coating (Y/N)","CE Coating (Y/N)","DFE (Y/N)"]);
+    const todayStr = () => new Date().toISOString().slice(0, 10);
+    const defaultState = () => ({ activeJobs: {}, history: [], todayDate: todayStr(), todayCount: 0, totalCount: 0 });
+
+    function initLogos(root = document) {
+      root.querySelectorAll("[data-logo-box]").forEach(box => {
+        const img = box.querySelector("img");
+        if (!img) return;
+        img.onerror = () => box.classList.add("is-fallback");
+        img.onload = () => box.classList.remove("is-fallback");
+        img.src = LOGO_SRC;
+      });
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = { ...defaultState(), ...JSON.parse(raw) };
+        if (parsed.todayDate !== todayStr()) { parsed.todayDate = todayStr(); parsed.todayCount = 0; }
+        return parsed;
+      } catch { return defaultState(); }
+    }
+    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {} }
+
+    const state = loadState();
+    const dashboardView = document.getElementById("dashboardView"), jobFormView = document.getElementById("jobFormView"), historyView = document.getElementById("historyView");
+    const dashboardHeaderControls = document.getElementById("dashboardHeaderControls"), formHeaderControls = document.getElementById("formHeaderControls"), historyHeaderControls = document.getElementById("historyHeaderControls");
+    const linesGrid = document.getElementById("linesGrid"), historyList = document.getElementById("historyList"), productionLineSelect = document.getElementById("productionLine");
+    const historySearchInput = document.getElementById("historySearchInput"), historyLineFilter = document.getElementById("historyLineFilter"), historyDateFilter = document.getElementById("historyDateFilter"), historyStatusFilter = document.getElementById("historyStatusFilter"), historyCountText = document.getElementById("historyCountText");
+    const shareModal = document.getElementById("shareModal"), jccReportContainer = document.getElementById("jccReportContainer"), toast = document.getElementById("toast");
+    let currentReportText = "";
+
+    const showToast = (msg) => { toast.textContent = msg; toast.classList.add("show"); setTimeout(() => toast.classList.remove("show"), 2600); };
+    const escapeHtml = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    const slugify = (l) => l.toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");
+
+    function renderSheetInputRows(tableId, fields) {
+      const target = document.getElementById(tableId).tBodies[0] || document.getElementById(tableId);
+      target.insertAdjacentHTML("beforeend", fields.map(label => {
+        const id = slugify(label);
+        const control = YES_NO_FIELDS.has(label)
+          ? `<select class="jcc-select" id="${id}" name="${escapeHtml(label)}"><option value=""></option><option value="Yes">Yes</option><option value="No">No</option></select>`
+          : `<input class="jcc-input" type="text" id="${id}" name="${escapeHtml(label)}" />`;
+        return `<tr><td class="jcc-label"><label for="${id}">${escapeHtml(label)}</label></td><td class="jcc-val-cell">${control}</td></tr>`;
+      }).join(""));
+    }
+
+    function renderEventTimingFormRows() {
+      document.getElementById("eventTimingFormTable").insertAdjacentHTML("beforeend", EVENT_TIMING_ROWS.map(ev => {
+        const b = slugify(ev);
+        return `<tr><td class="jcc-timing-label"><label for="${b}_on">${escapeHtml(ev)}</label></td><td class="jcc-timing-cell"><input class="jcc-timing-input" type="text" id="${b}_on" name="${escapeHtml(ev)} ON" /></td><td class="jcc-timing-cell"><input class="jcc-timing-input" type="text" id="${b}_off" name="${escapeHtml(ev)} OFF" /></td></tr>`;
+      }).join(""));
+    }
+
+    function populateLineSelects() {
+      productionLineSelect.innerHTML = `<option value=""></option>` + LINES.map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join("");
+      historyLineFilter.innerHTML = `<option value="">All Lines</option>` + LINES.map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join("");
+    }
+
+    const updateClock = () => { const el = document.getElementById("clockText"); if (el) el.textContent = new Date().toLocaleString("en-IN", { weekday:"short", day:"2-digit", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit", second:"2-digit" }); };
+
+    function setView(view) {
+      [dashboardView, jobFormView, historyView].forEach(v => v.classList.add("hidden"));
+      [dashboardHeaderControls, formHeaderControls, historyHeaderControls].forEach(c => c.classList.add("hidden"));
+      if (view === "dashboard") { dashboardView.classList.remove("hidden"); dashboardHeaderControls.classList.remove("hidden"); renderDashboard(); }
+      if (view === "form") { jobFormView.classList.remove("hidden"); formHeaderControls.classList.remove("hidden"); }
+      if (view === "history") { historyView.classList.remove("hidden"); historyHeaderControls.classList.remove("hidden"); renderHistoryPage(); }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function openJobForm(selectedLine = "") {
+      document.getElementById("checkSheetForm").reset();
+      const today = todayStr();
+      document.getElementById("jobOnDate").value = today;
+      document.getElementById("sheet_date").value = today;
+      productionLineSelect.value = selectedLine;
+      setView("form");
+    }
+
+    function collectFormRecord(status = "Created") {
+      const form = document.getElementById("checkSheetForm"), params = {};
+      ["No. of Sections","S/G, D/G, T/G","Design Weight (Grams)","Speed (BPM)","Colour","Operational Weight (Grams)","Process","Best Efficiency","Finish","Foreheart Draw (MT)","Date","Feeder Type","Furnace Draw (MT)","Temperature",...FEEDER_SETTINGS_FIELDS,...MACHINE_SETTING_FIELDS,...TIMING_CONTACT_FIELDS].forEach(k => { const el = form.elements[k]; if (el) params[k] = el.value.trim(); });
+      const timings = {};
+      EVENT_TIMING_ROWS.forEach(ev => { timings[ev] = { on: (form.elements[`${ev} ON`]?.value || "").trim(), off: (form.elements[`${ev} OFF`]?.value || "").trim() }; });
+      return { id: String(Date.now()), line: productionLineSelect.value, jobName: document.getElementById("jobName").value.trim(), jobOnDate: document.getElementById("jobOnDate").value, jobOffDate: document.getElementById("jobOffDate").value, defects: document.getElementById("defects").value.trim(), remarks: document.getElementById("remarks").value.trim(), status, createdAt: new Date().toLocaleString("en-IN"), params, timings };
+    }
+
+    const renderDisplayTable = (title, rows) => `<table class="jcc-table"><tr class="jcc-sec-hdr"><td colspan="2">${escapeHtml(title)}</td></tr>${rows.map(([l,v]) => `<tr><td class="jcc-label">${escapeHtml(l)}</td><td class="jcc-val-display ${!v?"blank":""}">${escapeHtml(v||"—")}</td></tr>`).join("")}</table>`;
+
+    function openReportModal(record) {
+      const p = record.params || {}, t = record.timings || {};
+      const basicRows = [["Machine",record.line],["Job",record.jobName],["No. of Sections",p["No. of Sections"]],["Job On Date",record.jobOnDate],["Job Off Date",record.jobOffDate],["S/G, D/G, T/G",p["S/G, D/G, T/G"]],["Design Weight (Grams)",p["Design Weight (Grams)"]],["Speed (BPM)",p["Speed (BPM)"]],["Colour",p["Colour"]],["Operational Weight (Grams)",p["Operational Weight (Grams)"]],["Process",p["Process"]],["Best Efficiency",p["Best Efficiency"]],["Finish",p["Finish"]],["Foreheart Draw (MT)",p["Foreheart Draw (MT)"]],["Date",p["Date"]||record.jobOnDate],["Feeder Type",p["Feeder Type"]],["Furnace Draw (MT)",p["Furnace Draw (MT)"]],["Temperature",p["Temperature"]]];
+      const feederRows = FEEDER_SETTINGS_FIELDS.map(k => [k, p[k]]);
+      const machineRows = MACHINE_SETTING_FIELDS.map(k => [k, p[k]]);
+      const timingContactRows = TIMING_CONTACT_FIELDS.map(k => [k, p[k]]);
+      const eventRowsHtml = EVENT_TIMING_ROWS.map(ev => `<tr><td class="jcc-timing-label">${escapeHtml(ev)}</td><td class="jcc-timing-cell"><div class="jcc-timing-input ${!t[ev]?.on?"blank":""}">${escapeHtml(t[ev]?.on||"—")}</div></td><td class="jcc-timing-cell"><div class="jcc-timing-input ${!t[ev]?.off?"blank":""}">${escapeHtml(t[ev]?.off||"—")}</div></td></tr>`).join("");
+
+      jccReportContainer.innerHTML = `<div class="jcc-sheet"><div class="jcc-banner"><div class="logo-box" data-logo-box><img alt="Haldyn Glass Ltd." /><div class="logo-fallback">Haldyn<br/>Glass<span>Ltd.</span></div></div><div class="jcc-banner-title">JOB CHANGE CARD</div></div><div class="jcc-summary-bar"><span>Status: ${escapeHtml(record.status||"Draft")}</span><span>Recorded: ${escapeHtml(record.createdAt||"")}</span></div><div class="jcc-grid-2"><div class="jcc-col">${renderDisplayTable("Basic Details",basicRows)}${renderDisplayTable("Machine Setting - Pressure & Others",machineRows)}${renderDisplayTable("Timing / Contact",timingContactRows)}<table class="jcc-table"><tr class="jcc-sec-hdr"><td>Defects - Corrective Actions</td></tr></table><div class="jcc-memo ${!record.defects?"blank":""}">${escapeHtml(record.defects||"—")}</div><table class="jcc-table"><tr class="jcc-sec-hdr"><td>Remarks</td></tr></table><div class="jcc-memo ${!record.remarks?"blank":""}">${escapeHtml(record.remarks||"—")}</div></div><div class="jcc-col">${renderDisplayTable("Feeder / Tube Settings",feederRows)}<table class="jcc-table"><tr class="jcc-sec-hdr"><td colspan="3">Event Timing (ON / OFF)</td></tr><tr class="jcc-col-hdr"><td>Event</td><td style="text-align:center;">ON</td><td style="text-align:center;">OFF</td></tr>${eventRowsHtml}</table></div></div></div>`;
+      initLogos(jccReportContainer);
+      currentReportText = ["HALDYN GLASS LIMITED - JOB CHANGE CARD",...basicRows.map(([k,v])=>`${k}: ${v||"-"}`),"--- FEEDER / TUBE SETTINGS ---",...feederRows.map(([k,v])=>`${k}: ${v||"-"}`),"--- MACHINE SETTING - PRESSURE & OTHERS ---",...machineRows.map(([k,v])=>`${k}: ${v||"-"}`),"--- TIMING / CONTACT ---",...timingContactRows.map(([k,v])=>`${k}: ${v||"-"}`),"--- EVENT TIMING (ON / OFF) ---",...EVENT_TIMING_ROWS.map(ev=>`${ev}: ON ${t[ev]?.on||"-"} | OFF ${t[ev]?.off||"-"}`),`Defects - Corrective Actions: ${record.defects||"-"}`,`Remarks: ${record.remarks||"-"}`].join("\n");
+      shareModal.classList.add("open");
+    }
+
+    function renderDashboard() {
+      const entries = Object.entries(state.activeJobs).filter(([,j]) => Boolean(j));
+      document.getElementById("statLines").textContent = String(LINES.length);
+      document.getElementById("statCurrentJobs").textContent = String(entries.length);
+      document.getElementById("statToday").textContent = String(state.todayCount || 0);
+      document.getElementById("statTotal").textContent = String(state.totalCount || state.history.length || 0);
+      if (!entries.length) {
+        linesGrid.innerHTML = `<div class="empty-state"><p>No active job cards created yet.</p><button class="btn btn-primary" id="emptyNewJobBtn">+ New Job Change</button></div>`;
+        document.getElementById("emptyNewJobBtn")?.addEventListener("click", () => openJobForm(""));
+        return;
+      }
+      linesGrid.innerHTML = entries.map(([line, job]) => `<article class="line-card"><div><div class="line-header"><div class="line-name">${escapeHtml(line)}</div><span class="badge badge-active">Active</span></div><div class="line-status">${escapeHtml(job.jobName)}</div><div class="line-hint">Job On: ${escapeHtml(job.jobOnDate||"—")}${job.jobOffDate?` · Off: ${escapeHtml(job.jobOffDate)}`:""}</div></div><div class="line-actions"><button class="btn btn-light" data-view-id="${escapeHtml(job.id)}">View Card</button><button class="btn btn-success" data-complete-line="${escapeHtml(line)}">Complete</button></div></article>`).join("");
+    }
+
+    function renderHistoryPage() {
+      const q = historySearchInput.value.trim().toLowerCase(), lineF = historyLineFilter.value, dateF = historyDateFilter.value, statusF = historyStatusFilter.value;
+      const filtered = state.history.filter(item => (!lineF || item.line===lineF) && (!dateF || item.jobOnDate===dateF) && (!statusF || item.status===statusF) && (!q || [item.line,item.jobName,item.jobOnDate,item.status,item.defects,item.remarks,JSON.stringify(item.params||{})].join(" ").toLowerCase().includes(q)));
+      historyCountText.textContent = `Showing ${filtered.length} of ${state.history.length} records`;
+      historyList.innerHTML = filtered.length ? filtered.map(item => `<div class="history-item"><div><div class="history-item-title"><strong>${escapeHtml(item.line)}</strong><span>— ${escapeHtml(item.jobName)}</span><span class="badge ${item.status==="Completed"?"badge-completed":"badge-created"}">${escapeHtml(item.status)}</span></div><div style="font-size:12px;color:var(--muted);">Job On: ${escapeHtml(item.jobOnDate||"—")} · Created: ${escapeHtml(item.createdAt||"—")}</div></div><button class="btn btn-light" data-view-id="${escapeHtml(item.id)}">View Card</button></div>`).join("") : `<div class="empty-state"><p>No matching job change records found.</p></div>`;
+    }
+
+    document.getElementById("openNewJobBtn").addEventListener("click", () => openJobForm(""));
+    document.getElementById("openHistoryBtn").addEventListener("click", () => setView("history"));
+    document.getElementById("backToDashboardBtn").addEventListener("click", () => setView("dashboard"));
+    document.getElementById("historyBackToDashboardBtn").addEventListener("click", () => setView("dashboard"));
+    document.getElementById("cancelFormBtn").addEventListener("click", () => setView("dashboard"));
+    document.getElementById("checkSheetForm").addEventListener("reset", () => setTimeout(() => { const t = todayStr(); document.getElementById("jobOnDate").value = t; document.getElementById("sheet_date").value = t; showToast("Form cleared."); }, 0));
+    document.getElementById("checkSheetForm").addEventListener("submit", (e) => { e.preventDefault(); const r = collectFormRecord("Created"); state.activeJobs[r.line] = r; state.history.unshift(r); state.todayCount = (state.todayCount||0)+1; state.totalCount = (state.totalCount||0)+1; saveState(); showToast(`Job Change Card saved for ${r.line}.`); setView("dashboard"); });
+    document.getElementById("shareDraftReportBtn").addEventListener("click", () => openReportModal(collectFormRecord("Draft")));
+    document.getElementById("resetHistoryFiltersBtn").addEventListener("click", () => { historySearchInput.value = historyLineFilter.value = historyDateFilter.value = historyStatusFilter.value = ""; renderHistoryPage(); showToast("Filters reset."); });
+    [historySearchInput, historyLineFilter, historyDateFilter, historyStatusFilter].forEach(el => { el.addEventListener("input", renderHistoryPage); el.addEventListener("change", renderHistoryPage); });
+    document.addEventListener("click", (e) => {
+      const completeLine = e.target.closest("[data-complete-line]")?.dataset.completeLine;
+      if (completeLine) { const job = state.activeJobs[completeLine]; if (job) { job.status = "Completed"; job.jobOffDate = job.jobOffDate || todayStr(); const h = state.history.find(x => x.id === job.id); if (h) { h.status = "Completed"; h.jobOffDate = job.jobOffDate; } delete state.activeJobs[completeLine]; saveState(); renderDashboard(); showToast(`${completeLine} marked as Completed.`); } return; }
+      const viewId = e.target.closest("[data-view-id]")?.dataset.viewId;
+      if (viewId) { const r = Object.values(state.activeJobs).find(j => j.id === viewId) || state.history.find(h => h.id === viewId); if (r) openReportModal(r); }
+    });
+    document.getElementById("logoutBtn").addEventListener("click", () => showToast("Logged out of session."));
+    const closeModal = () => shareModal.classList.remove("open");
+    document.getElementById("closeShareModal").addEventListener("click", closeModal);
+    document.getElementById("closeShareBtn").addEventListener("click", closeModal);
+    shareModal.addEventListener("click", (e) => { if (e.target === shareModal) closeModal(); });
+    document.getElementById("printReportBtn").addEventListener("click", () => window.print());
+    document.getElementById("copyReportBtn").addEventListener("click", async () => { try { await navigator.clipboard.writeText(currentReportText); showToast("Text report copied."); } catch { showToast("Unable to copy automatically."); } });
+    document.getElementById("nativeShareBtn").addEventListener("click", async () => { if (navigator.share) { try { await navigator.share({ title: "Job Change Card", text: currentReportText }); } catch {} } else showToast("Device share not supported here; use Copy Text Report."); });
+
+    initLogos();
+    renderSheetInputRows("feederSettingsTable", FEEDER_SETTINGS_FIELDS);
+    renderSheetInputRows("machineSettingTable", MACHINE_SETTING_FIELDS);
+    renderSheetInputRows("timingContactTable", TIMING_CONTACT_FIELDS);
+    renderEventTimingFormRows();
+    populateLineSelects();
+    updateClock();
+    setInterval(updateClock, 1000);
+    renderDashboard();
+  </script>
+</body>
+</html>
