@@ -17,27 +17,9 @@
     body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
     .topbar { background: linear-gradient(90deg, var(--navy-dark) 0%, var(--navy) 100%); color: #fff; padding: 12px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
     .brand { display: flex; align-items: center; gap: 12px; }
-    .logo-box {
-      background: #fff;
-      padding: 4px 10px;
-      border-radius: 6px;
-      height: 46px;
-      min-width: 128px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-    }
+    .logo-box { background: #fff; padding: 4px 10px; border-radius: 6px; height: 46px; min-width: 128px; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; }
     .logo-box img { max-height: 38px; width: auto; object-fit: contain; display: block; }
-    .logo-fallback {
-      display: none;
-      line-height: 1.02;
-      font-weight: 800;
-      color: #1b365d;
-      font-size: 16px;
-      letter-spacing: -0.3px;
-      text-align: left;
-    }
+    .logo-fallback { display: none; line-height: 1.02; font-weight: 800; color: #1b365d; font-size: 16px; letter-spacing: -0.3px; text-align: left; }
     .logo-fallback span { color: #e04f3e; font-size: 11px; font-weight: 700; margin-left: 2px; }
     .logo-box.is-fallback img { display: none; }
     .logo-box.is-fallback .logo-fallback { display: block; }
@@ -255,7 +237,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const LOGO_SRC = "./images (1).jpg";
+    const LOGO_SRC = "./logo.webp";
     const STORAGE_KEY = "haldyn_job_change_state_v3";
     const LINES = ["Line 30","Line 31","Line 32","Line 34","Line 35","Line 41","Line 42","Line 44","Line 45"];
     const FEEDER_SETTINGS_FIELDS = ["Orifice Ring (mm)","Cooling Wind Arrangement","Equalizing","Tube Height (inch)","Blow Side","Middle","Plunger Height (inches)","Rear","Shear Cam (Degree)","Blowside","Working End","Plunger Cam (Degree)","Throat Riser","Scoop Size (No.)","Firing Order","Spout (Fining)","Trough Size (No.)","Conveyor Order","Gob Temp","Deflector (inch)"];
@@ -286,6 +268,10 @@
       } catch { return defaultState(); }
     }
     function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {} }
+    function syncStateToCloud() {
+      saveState();
+      if (window.pushToFirebaseRTDB) window.pushToFirebaseRTDB(state);
+    }
 
     const state = loadState();
     const dashboardView = document.getElementById("dashboardView"), jobFormView = document.getElementById("jobFormView"), historyView = document.getElementById("historyView");
@@ -354,37 +340,127 @@
 
     function openReportModal(record) {
       const p = record.params || {}, t = record.timings || {};
-      const basicRows = [["Machine",record.line],["Job",record.jobName],["No. of Sections",p["No. of Sections"]],["Job On Date",record.jobOnDate],["Job Off Date",record.jobOffDate],["S/G, D/G, T/G",p["S/G, D/G, T/G"]],["Design Weight (Grams)",p["Design Weight (Grams)"]],["Speed (BPM)",p["Speed (BPM)"]],["Colour",p["Colour"]],["Operational Weight (Grams)",p["Operational Weight (Grams)"]],["Process",p["Process"]],["Best Efficiency",p["Best Efficiency"]],["Finish",p["Finish"]],["Foreheart Draw (MT)",p["Foreheart Draw (MT)"]],["Date",p["Date"]||record.jobOnDate],["Feeder Type",p["Feeder Type"]],["Furnace Draw (MT)",p["Furnace Draw (MT)"]],["Temperature",p["Temperature"]]];
+      const basicRows = [
+        ["Machine", record.line], ["Job", record.jobName], ["No. of Sections", p["No. of Sections"]],
+        ["Job On Date", record.jobOnDate], ["Job Off Date", record.jobOffDate], ["S/G, D/G, T/G", p["S/G, D/G, T/G"]],
+        ["Design Weight (Grams)", p["Design Weight (Grams)"]], ["Speed (BPM)", p["Speed (BPM)"]], ["Colour", p["Colour"]],
+        ["Operational Weight (Grams)", p["Operational Weight (Grams)"]], ["Process", p["Process"]], ["Best Efficiency", p["Best Efficiency"]],
+        ["Finish", p["Finish"]], ["Foreheart Draw (MT)", p["Foreheart Draw (MT)"]], ["Date", p["Date"]],
+        ["Feeder Type", p["Feeder Type"]], ["Furnace Draw (MT)", p["Furnace Draw (MT)"]], ["Temperature", p["Temperature"]]
+      ];
       const feederRows = FEEDER_SETTINGS_FIELDS.map(k => [k, p[k]]);
       const machineRows = MACHINE_SETTING_FIELDS.map(k => [k, p[k]]);
       const timingContactRows = TIMING_CONTACT_FIELDS.map(k => [k, p[k]]);
-      const eventRowsHtml = EVENT_TIMING_ROWS.map(ev => `<tr><td class="jcc-timing-label">${escapeHtml(ev)}</td><td class="jcc-timing-cell"><div class="jcc-timing-input ${!t[ev]?.on?"blank":""}">${escapeHtml(t[ev]?.on||"—")}</div></td><td class="jcc-timing-cell"><div class="jcc-timing-input ${!t[ev]?.off?"blank":""}">${escapeHtml(t[ev]?.off||"—")}</div></td></tr>`).join("");
+      const eventRowsHtml = EVENT_TIMING_ROWS.map(ev => {
+        const on = t[ev]?.on || "", off = t[ev]?.off || "";
+        return `<tr><td class="jcc-timing-label">${escapeHtml(ev)}</td><td class="jcc-timing-input ${!on?"blank":""}">${escapeHtml(on||"—")}</td><td class="jcc-timing-input ${!off?"blank":""}">${escapeHtml(off||"—")}</td></tr>`;
+      }).join("");
 
-      jccReportContainer.innerHTML = `<div class="jcc-sheet"><div class="jcc-banner"><div class="logo-box" data-logo-box><img alt="Haldyn Glass Ltd." /><div class="logo-fallback">Haldyn<br/>Glass<span>Ltd.</span></div></div><div class="jcc-banner-title">JOB CHANGE CARD</div></div><div class="jcc-summary-bar"><span>Status: ${escapeHtml(record.status||"Draft")}</span><span>Recorded: ${escapeHtml(record.createdAt||"")}</span></div><div class="jcc-grid-2"><div class="jcc-col">${renderDisplayTable("Basic Details",basicRows)}${renderDisplayTable("Machine Setting - Pressure & Others",machineRows)}${renderDisplayTable("Timing / Contact",timingContactRows)}<table class="jcc-table"><tr class="jcc-sec-hdr"><td>Defects - Corrective Actions</td></tr></table><div class="jcc-memo ${!record.defects?"blank":""}">${escapeHtml(record.defects||"—")}</div><table class="jcc-table"><tr class="jcc-sec-hdr"><td>Remarks</td></tr></table><div class="jcc-memo ${!record.remarks?"blank":""}">${escapeHtml(record.remarks||"—")}</div></div><div class="jcc-col">${renderDisplayTable("Feeder / Tube Settings",feederRows)}<table class="jcc-table"><tr class="jcc-sec-hdr"><td colspan="3">Event Timing (ON / OFF)</td></tr><tr class="jcc-col-hdr"><td>Event</td><td style="text-align:center;">ON</td><td style="text-align:center;">OFF</td></tr>${eventRowsHtml}</table></div></div></div>`;
+      jccReportContainer.innerHTML = `
+        <div class="jcc-sheet">
+          <div class="jcc-banner">
+            <div class="logo-box" data-logo-box><img alt="Haldyn Glass Ltd." /><div class="logo-fallback">Haldyn<br/>Glass<span>Ltd.</span></div></div>
+            <div class="jcc-banner-title">JOB CHANGE CARD</div>
+          </div>
+          <div class="jcc-summary-bar">
+            <span>Line: ${escapeHtml(record.line || "—")}</span>
+            <span>Job: ${escapeHtml(record.jobName || "—")}</span>
+            <span>Status: ${escapeHtml(record.status || "Created")}</span>
+            <span>Created: ${escapeHtml(record.createdAt || "—")}</span>
+          </div>
+          <div class="jcc-grid-2">
+            <div class="jcc-col">
+              ${renderDisplayTable("Basic Details", basicRows)}
+              ${renderDisplayTable("Machine Setting - Pressure & Others", machineRows)}
+              ${renderDisplayTable("Timing / Contact", timingContactRows)}
+              <table class="jcc-table"><tr class="jcc-sec-hdr"><td>Defects - Corrective Actions</td></tr></table>
+              <div class="jcc-memo ${!record.defects?"blank":""}">${escapeHtml(record.defects || "—")}</div>
+              <table class="jcc-table"><tr class="jcc-sec-hdr"><td>Remarks</td></tr></table>
+              <div class="jcc-memo ${!record.remarks?"blank":""}">${escapeHtml(record.remarks || "—")}</div>
+            </div>
+            <div class="jcc-col">
+              ${renderDisplayTable("Feeder / Tube Settings", feederRows)}
+              <table class="jcc-table">
+                <tr class="jcc-sec-hdr"><td colspan="3">Event Timing (ON / OFF)</td></tr>
+                <tr class="jcc-col-hdr"><td>Event</td><td style="text-align:center;">ON</td><td style="text-align:center;">OFF</td></tr>
+                ${eventRowsHtml}
+              </table>
+            </div>
+          </div>
+        </div>`;
       initLogos(jccReportContainer);
-      currentReportText = ["HALDYN GLASS LIMITED - JOB CHANGE CARD",...basicRows.map(([k,v])=>`${k}: ${v||"-"}`),"--- FEEDER / TUBE SETTINGS ---",...feederRows.map(([k,v])=>`${k}: ${v||"-"}`),"--- MACHINE SETTING - PRESSURE & OTHERS ---",...machineRows.map(([k,v])=>`${k}: ${v||"-"}`),"--- TIMING / CONTACT ---",...timingContactRows.map(([k,v])=>`${k}: ${v||"-"}`),"--- EVENT TIMING (ON / OFF) ---",...EVENT_TIMING_ROWS.map(ev=>`${ev}: ON ${t[ev]?.on||"-"} | OFF ${t[ev]?.off||"-"}`),`Defects - Corrective Actions: ${record.defects||"-"}`,`Remarks: ${record.remarks||"-"}`].join("\n");
+
+      const textParts = [
+        `HALDYN GLASS LIMITED - JOB CHANGE CARD`,
+        `Line: ${record.line || "-"} | Job: ${record.jobName || "-"} | Status: ${record.status || "-"}`,
+        `Job On: ${record.jobOnDate || "-"} | Job Off: ${record.jobOffDate || "-"}`,
+        ...basicRows.map(([k, v]) => `${k}: ${v || "-"}`),
+        `Defects: ${record.defects || "-"}`,
+        `Remarks: ${record.remarks || "-"}`
+      ];
+      currentReportText = textParts.join("\n");
       shareModal.classList.add("open");
     }
 
     function renderDashboard() {
-      const entries = Object.entries(state.activeJobs).filter(([,j]) => Boolean(j));
-      document.getElementById("statLines").textContent = String(LINES.length);
-      document.getElementById("statCurrentJobs").textContent = String(entries.length);
-      document.getElementById("statToday").textContent = String(state.todayCount || 0);
-      document.getElementById("statTotal").textContent = String(state.totalCount || state.history.length || 0);
-      if (!entries.length) {
-        linesGrid.innerHTML = `<div class="empty-state"><p>No active job cards created yet.</p><button class="btn btn-primary" id="emptyNewJobBtn">+ New Job Change</button></div>`;
-        document.getElementById("emptyNewJobBtn")?.addEventListener("click", () => openJobForm(""));
-        return;
-      }
-      linesGrid.innerHTML = entries.map(([line, job]) => `<article class="line-card"><div><div class="line-header"><div class="line-name">${escapeHtml(line)}</div><span class="badge badge-active">Active</span></div><div class="line-status">${escapeHtml(job.jobName)}</div><div class="line-hint">Job On: ${escapeHtml(job.jobOnDate||"—")}${job.jobOffDate?` · Off: ${escapeHtml(job.jobOffDate)}`:""}</div></div><div class="line-actions"><button class="btn btn-light" data-view-id="${escapeHtml(job.id)}">View Card</button><button class="btn btn-success" data-complete-line="${escapeHtml(line)}">Complete</button></div></article>`).join("");
+      const active = state.activeJobs || {};
+      const hist = Array.isArray(state.history) ? state.history : [];
+      const today = todayStr();
+      const todayCards = hist.filter(h => h.jobOnDate === today).length;
+      document.getElementById("statLines").textContent = LINES.length;
+      document.getElementById("statCurrentJobs").textContent = Object.keys(active).length;
+      document.getElementById("statToday").textContent = todayCards;
+      document.getElementById("statTotal").textContent = hist.length;
+
+      linesGrid.innerHTML = LINES.map(line => {
+        const job = active[line];
+        if (!job) {
+          return `<div class="line-card"><div><div class="line-header"><span class="line-name">${escapeHtml(line)}</span><span class="badge" style="background:#f3f4f6;color:#4b5563;">Idle</span></div><div class="line-status">No active job assigned</div><div class="line-hint">Ready for next production job change</div></div><div class="line-actions"><button type="button" class="btn btn-primary" data-action="new" data-line="${escapeHtml(line)}">+ Assign Job</button></div></div>`;
+        }
+        return `<div class="line-card"><div><div class="line-header"><span class="line-name">${escapeHtml(line)}</span><span class="badge badge-active">Running</span></div><div class="line-status">${escapeHtml(job.jobName)}</div><div class="line-hint">On Date: ${escapeHtml(job.jobOnDate || "—")}${job.params?.["Speed (BPM)"] ? ` • ${escapeHtml(job.params["Speed (BPM)"])} BPM` : ""}</div></div><div class="line-actions"><button type="button" class="btn btn-light" data-action="view" data-line="${escapeHtml(line)}">View Card</button><button type="button" class="btn btn-success" data-action="complete" data-line="${escapeHtml(line)}">Complete Job</button></div></div>`;
+      }).join("");
+    }
+
+    function completeJobOnLine(line) {
+      const job = state.activeJobs?.[line];
+      if (!job) return;
+      job.status = "Completed";
+      if (!job.jobOffDate) job.jobOffDate = todayStr();
+      const idx = state.history.findIndex(h => h.id === job.id);
+      if (idx !== -1) state.history[idx] = { ...job };
+      delete state.activeJobs[line];
+      syncStateToCloud();
+      renderDashboard();
+      showToast(`${line} marked Completed.`);
     }
 
     function renderHistoryPage() {
-      const q = historySearchInput.value.trim().toLowerCase(), lineF = historyLineFilter.value, dateF = historyDateFilter.value, statusF = historyStatusFilter.value;
-      const filtered = state.history.filter(item => (!lineF || item.line===lineF) && (!dateF || item.jobOnDate===dateF) && (!statusF || item.status===statusF) && (!q || [item.line,item.jobName,item.jobOnDate,item.status,item.defects,item.remarks,JSON.stringify(item.params||{})].join(" ").toLowerCase().includes(q)));
-      historyCountText.textContent = `Showing ${filtered.length} of ${state.history.length} records`;
-      historyList.innerHTML = filtered.length ? filtered.map(item => `<div class="history-item"><div><div class="history-item-title"><strong>${escapeHtml(item.line)}</strong><span>— ${escapeHtml(item.jobName)}</span><span class="badge ${item.status==="Completed"?"badge-completed":"badge-created"}">${escapeHtml(item.status)}</span></div><div style="font-size:12px;color:var(--muted);">Job On: ${escapeHtml(item.jobOnDate||"—")} · Created: ${escapeHtml(item.createdAt||"—")}</div></div><button class="btn btn-light" data-view-id="${escapeHtml(item.id)}">View Card</button></div>`).join("") : `<div class="empty-state"><p>No matching job change records found.</p></div>`;
+      const q = historySearchInput.value.trim().toLowerCase();
+      const lf = historyLineFilter.value, df = historyDateFilter.value, sf = historyStatusFilter.value;
+      const hist = Array.isArray(state.history) ? state.history : [];
+      const filtered = hist.filter(item => {
+        if (lf && item.line !== lf) return false;
+        if (df && item.jobOnDate !== df) return false;
+        if (sf && item.status !== sf) return false;
+        if (q) {
+          const hay = [item.line, item.jobName, item.jobOnDate, item.jobOffDate, item.status, item.defects, item.remarks, ...Object.values(item.params || {})].join(" ").toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      historyCountText.textContent = `Showing ${filtered.length} of ${hist.length} records`;
+      if (!filtered.length) {
+        historyList.innerHTML = `<div class="empty-state"><p>No job change records match your filters.</p></div>`;
+        return;
+      }
+      historyList.innerHTML = filtered.map(item => `
+        <div class="history-item">
+          <div>
+            <div class="history-item-title"><strong>${escapeHtml(item.line)}</strong> &mdash; <span>${escapeHtml(item.jobName)}</span><span class="badge ${item.status === "Completed" ? "badge-completed" : "badge-created"}">${escapeHtml(item.status)}</span></div>
+            <div style="font-size:12px;color:var(--muted);">Job On: ${escapeHtml(item.jobOnDate || "—")} | Job Off: ${escapeHtml(item.jobOffDate || "Active")} | Process: ${escapeHtml(item.params?.Process || "—")} | Speed: ${escapeHtml(item.params?.["Speed (BPM)"] || "—")} BPM</div>
+          </div>
+          <div class="line-actions"><button type="button" class="btn btn-primary" data-history-id="${escapeHtml(item.id)}">View / Share Card</button></div>
+        </div>`).join("");
     }
 
     document.getElementById("openNewJobBtn").addEventListener("click", () => openJobForm(""));
@@ -392,35 +468,108 @@
     document.getElementById("backToDashboardBtn").addEventListener("click", () => setView("dashboard"));
     document.getElementById("historyBackToDashboardBtn").addEventListener("click", () => setView("dashboard"));
     document.getElementById("cancelFormBtn").addEventListener("click", () => setView("dashboard"));
-    document.getElementById("checkSheetForm").addEventListener("reset", () => setTimeout(() => { const t = todayStr(); document.getElementById("jobOnDate").value = t; document.getElementById("sheet_date").value = t; showToast("Form cleared."); }, 0));
-    document.getElementById("checkSheetForm").addEventListener("submit", (e) => { e.preventDefault(); const r = collectFormRecord("Created"); state.activeJobs[r.line] = r; state.history.unshift(r); state.todayCount = (state.todayCount||0)+1; state.totalCount = (state.totalCount||0)+1; saveState(); showToast(`Job Change Card saved for ${r.line}.`); setView("dashboard"); });
-    document.getElementById("shareDraftReportBtn").addEventListener("click", () => openReportModal(collectFormRecord("Draft")));
-    document.getElementById("resetHistoryFiltersBtn").addEventListener("click", () => { historySearchInput.value = historyLineFilter.value = historyDateFilter.value = historyStatusFilter.value = ""; renderHistoryPage(); showToast("Filters reset."); });
-    [historySearchInput, historyLineFilter, historyDateFilter, historyStatusFilter].forEach(el => { el.addEventListener("input", renderHistoryPage); el.addEventListener("change", renderHistoryPage); });
-    document.addEventListener("click", (e) => {
-      const completeLine = e.target.closest("[data-complete-line]")?.dataset.completeLine;
-      if (completeLine) { const job = state.activeJobs[completeLine]; if (job) { job.status = "Completed"; job.jobOffDate = job.jobOffDate || todayStr(); const h = state.history.find(x => x.id === job.id); if (h) { h.status = "Completed"; h.jobOffDate = job.jobOffDate; } delete state.activeJobs[completeLine]; saveState(); renderDashboard(); showToast(`${completeLine} marked as Completed.`); } return; }
-      const viewId = e.target.closest("[data-view-id]")?.dataset.viewId;
-      if (viewId) { const r = Object.values(state.activeJobs).find(j => j.id === viewId) || state.history.find(h => h.id === viewId); if (r) openReportModal(r); }
-    });
-    document.getElementById("logoutBtn").addEventListener("click", () => showToast("Logged out of session."));
-    const closeModal = () => shareModal.classList.remove("open");
-    document.getElementById("closeShareModal").addEventListener("click", closeModal);
-    document.getElementById("closeShareBtn").addEventListener("click", closeModal);
-    shareModal.addEventListener("click", (e) => { if (e.target === shareModal) closeModal(); });
-    document.getElementById("printReportBtn").addEventListener("click", () => window.print());
-    document.getElementById("copyReportBtn").addEventListener("click", async () => { try { await navigator.clipboard.writeText(currentReportText); showToast("Text report copied."); } catch { showToast("Unable to copy automatically."); } });
-    document.getElementById("nativeShareBtn").addEventListener("click", async () => { if (navigator.share) { try { await navigator.share({ title: "Job Change Card", text: currentReportText }); } catch {} } else showToast("Device share not supported here; use Copy Text Report."); });
+    document.getElementById("logoutBtn").addEventListener("click", () => showToast("Session locked."));
 
-    initLogos();
+    linesGrid.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+      const { action, line } = btn.dataset;
+      if (action === "new") openJobForm(line);
+      if (action === "view" && state.activeJobs[line]) openReportModal(state.activeJobs[line]);
+      if (action === "complete") completeJobOnLine(line);
+    });
+
+    document.getElementById("checkSheetForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const rec = collectFormRecord("Created");
+      if (!rec.line || !rec.jobName || !rec.jobOnDate) { showToast("Fill all required (*) fields."); return; }
+      if (state.activeJobs[rec.line]) {
+        const prev = state.activeJobs[rec.line];
+        prev.status = "Completed";
+        if (!prev.jobOffDate) prev.jobOffDate = rec.jobOnDate;
+        const idx = state.history.findIndex(h => h.id === prev.id);
+        if (idx !== -1) state.history[idx] = { ...prev };
+      }
+      state.activeJobs[rec.line] = rec;
+      state.history.unshift(rec);
+      syncStateToCloud();
+      setView("dashboard");
+      showToast(`Saved & synced for ${rec.line}.`);
+    });
+
+    document.getElementById("shareDraftReportBtn").addEventListener("click", () => openReportModal(collectFormRecord("Draft Preview")));
+    historyList.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-history-id]");
+      if (!btn) return;
+      const rec = state.history.find(h => h.id === btn.dataset.historyId);
+      if (rec) openReportModal(rec);
+    });
+
+    [historySearchInput, historyLineFilter, historyDateFilter, historyStatusFilter].forEach(el => {
+      el.addEventListener("input", renderHistoryPage);
+      el.addEventListener("change", renderHistoryPage);
+    });
+    document.getElementById("resetHistoryFiltersBtn").addEventListener("click", () => {
+      historySearchInput.value = ""; historyLineFilter.value = ""; historyDateFilter.value = ""; historyStatusFilter.value = "";
+      renderHistoryPage();
+    });
+
+    document.getElementById("closeShareModal").addEventListener("click", () => shareModal.classList.remove("open"));
+    document.getElementById("closeShareBtn").addEventListener("click", () => shareModal.classList.remove("open"));
+    document.getElementById("printReportBtn").addEventListener("click", () => window.print());
+    document.getElementById("copyReportBtn").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(currentReportText); showToast("Report copied."); } catch { showToast("Copy failed."); }
+    });
+    document.getElementById("nativeShareBtn").addEventListener("click", async () => {
+      if (navigator.share) { try { await navigator.share({ title: "Haldyn Glass – Job Change Card", text: currentReportText }); } catch {} }
+      else { await navigator.clipboard.writeText(currentReportText); showToast("Copied to clipboard."); }
+    });
+
     renderSheetInputRows("feederSettingsTable", FEEDER_SETTINGS_FIELDS);
     renderSheetInputRows("machineSettingTable", MACHINE_SETTING_FIELDS);
     renderSheetInputRows("timingContactTable", TIMING_CONTACT_FIELDS);
     renderEventTimingFormRows();
     populateLineSelects();
+    initLogos();
+    renderDashboard();
     updateClock();
     setInterval(updateClock, 1000);
-    renderDashboard();
+  </script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCASwpJW4YITDCSeLWcYoULucYgJ7oYM3w",
+      authDomain: "haldyn-glass-job-card.firebaseapp.com",
+      databaseURL: "https://haldyn-glass-job-card-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "haldyn-glass-job-card",
+      storageBucket: "haldyn-glass-job-card.firebasestorage.app",
+      messagingSenderId: "670745295725",
+      appId: "1:670745295725:web:533d5dfa57d0a33fc5f864"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const stateRef = ref(db, "haldynJobChangeState");
+
+    window.pushToFirebaseRTDB = (newState) => {
+      set(stateRef, {
+        activeJobs: newState.activeJobs || {},
+        history: newState.history || []
+      }).catch(err => console.error("Firebase write error:", err));
+    };
+
+    onValue(stateRef, (snapshot) => {
+      const data = snapshot.val();
+      if (!data) return;
+      state.activeJobs = data.activeJobs || {};
+      state.history = Array.isArray(data.history) ? data.history : Object.values(data.history || {});
+      saveState();
+      renderDashboard();
+      if (!historyView.classList.contains("hidden")) renderHistoryPage();
+    });
   </script>
 </body>
 </html>
