@@ -771,7 +771,7 @@
 
   <main class="container" id="dashboardView">
     <h1 class="page-title">Production Dashboard</h1>
-    <p class="page-subtitle">Live view — only jobs you create appear here</p>
+    <p class="page-subtitle">Live view — only active jobs appear here; completed jobs move to Job History</p>
 
     <section class="stats-grid">
       <div class="stat-card">
@@ -850,7 +850,7 @@
       <div class="history-header-bar">
         <div>
           <h1 class="page-title">Job History</h1>
-          <p class="page-subtitle" style="margin-bottom:0;">Search and filter all saved job change records.</p>
+          <p class="page-subtitle" style="margin-bottom:0;">Search and filter all saved and completed job change records.</p>
         </div>
       </div>
 
@@ -909,7 +909,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const STORAGE_KEY = "haldyn_job_change_state_v7";
+    const STORAGE_KEY = "haldyn_job_change_state_v8";
 
     const LINES = [
       "Line 30", "Line 31", "Line 32",
@@ -1205,7 +1205,7 @@
       if (activeEntries.length === 0) {
         linesGrid.innerHTML = `
           <div class="empty-state">
-            <p>No production jobs created yet. Click below to create your first job card.</p>
+            <p>No active production jobs on the dashboard. Click below to create a job card or view Job History.</p>
             <button type="button" class="btn btn-primary" id="emptyCreateJobBtn">+ Create First Job Change</button>
           </div>
         `;
@@ -1214,8 +1214,7 @@
       }
 
       linesGrid.innerHTML = activeEntries.map(([line, job]) => {
-        const isCompleted = job.status === "Completed";
-        const badgeClass = isCompleted ? "badge-completed" : "badge-created";
+        const badgeClass = job.status === "Completed" ? "badge-completed" : "badge-created";
         return `
           <div class="line-card">
             <div>
@@ -1227,7 +1226,7 @@
               <div class="line-hint">On: ${escapeHtml(job.jobOnDate || "-")}${job.jobOffDate ? ` · Off: ${escapeHtml(job.jobOffDate)}` : ""}</div>
             </div>
             <div class="line-actions">
-              <button type="button" class="btn btn-primary" data-action="complete" data-line="${escapeHtml(line)}" ${isCompleted ? "disabled" : ""}>${isCompleted ? "Completed" : "Complete"}</button>
+              <button type="button" class="btn btn-primary" data-action="complete" data-line="${escapeHtml(line)}">Complete</button>
               <button type="button" class="btn btn-success" data-action="report" data-line="${escapeHtml(line)}">Report</button>
               <button type="button" class="btn btn-danger" data-action="remove" data-line="${escapeHtml(line)}">Remove</button>
             </div>
@@ -1470,14 +1469,17 @@
         const completedJob = {
           ...job,
           status: "Completed",
-          jobOffDate: job.jobOffDate || todayStr()
+          jobOffDate: job.jobOffDate || todayStr(),
+          completedAt: new Date().toISOString()
         };
-        state.activeJobs[line] = completedJob;
         const histIdx = state.history.findIndex(h => h.id === job.id);
         if (histIdx !== -1) state.history[histIdx] = completedJob;
+        else state.history.unshift(completedJob);
+
+        delete state.activeJobs[line];
         saveState();
         renderDashboard();
-        showToast(`${line} marked as Completed`);
+        showToast(`${line} completed and moved to Job History`);
       } else if (action === "report") {
         openReportModal(job);
       } else if (action === "remove") {
