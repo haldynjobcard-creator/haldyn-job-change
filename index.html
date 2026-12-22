@@ -757,7 +757,6 @@
       <div class="nav-actions">
         <button type="button" class="btn btn-primary" id="openNewJobBtn">+ New Job Change</button>
         <button type="button" class="btn btn-ghost" id="openHistoryBtn">Job History</button>
-        <button type="button" class="btn btn-danger" id="clearAllBtn">Clear All</button>
       </div>
     </div>
 
@@ -1505,13 +1504,6 @@
     document.getElementById("clearFormBtn").addEventListener("click", () => {
       clearForm();
       showToast("Form cleared");
-    });
-
-    document.getElementById("clearAllBtn").addEventListener("click", () => {
-      state = defaultState();
-      saveState();
-      renderDashboard();
-      showToast("All live jobs cleared");
     });
 
     linesGrid.addEventListener("click", (e) => {
