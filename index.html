@@ -19,8 +19,6 @@
       --green-btn: #15803d;
       --green-btn-hover: #166534;
       --red-btn: #dc2626;
-      --badge-bg: #fde8e8;
-      --badge-text: #c81e1e;
       --accent-blue: #2563eb;
       --accent-green: #16a34a;
       --accent-amber: #d97706;
@@ -297,11 +295,6 @@
       white-space: nowrap;
     }
 
-    .badge-active {
-      background: #dcfce7;
-      color: #15803d;
-    }
-
     .badge-created {
       background: #dbeafe;
       color: #1d4ed8;
@@ -370,13 +363,14 @@
       margin-top: 6px;
     }
 
-    .field label {
+    .field label.field-label {
       font-size: 12px;
       font-weight: 700;
       color: #374151;
     }
 
-    .field input,
+    .field input[type="text"],
+    .field input[type="date"],
     .field select,
     .field textarea {
       width: 100%;
@@ -387,11 +381,6 @@
       color: #111827;
       background: #fff;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .field input::placeholder,
-    .field textarea::placeholder {
-      color: #9ca3af;
     }
 
     .field input:focus,
@@ -405,6 +394,44 @@
     .field textarea {
       resize: vertical;
       min-height: 76px;
+    }
+
+    /* Radio Group Styling */
+    .radio-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 2px;
+    }
+
+    .radio-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border: 1px solid var(--input-border);
+      border-radius: 6px;
+      background: #fff;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #374151;
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .radio-option:has(input:checked) {
+      border-color: var(--navy);
+      background: var(--sheet-tint);
+      color: var(--navy-dark);
+    }
+
+    .radio-option input[type="radio"] {
+      accent-color: var(--navy);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+      margin: 0;
     }
 
     .form-footer {
@@ -484,7 +511,6 @@
       margin-bottom: 4px;
     }
 
-    /* Footer */
     footer {
       text-align: center;
       padding: 24px 16px;
@@ -559,11 +585,6 @@
       border-bottom: 2px solid var(--sheet-blue);
       padding: 10px 14px;
       background: #fff;
-    }
-
-    .jcc-logo {
-      display: flex;
-      align-items: center;
     }
 
     .jcc-logo-img {
@@ -788,7 +809,7 @@
       <div class="nav-actions">
         <button class="btn btn-primary" id="openNewJobBtn">+ New Job Change</button>
         <button class="btn btn-ghost" id="openHistoryBtn">Job History</button>
-        <button class="btn btn-danger" id="logoutBtn">Logout</button>
+        <button class="btn btn-danger" id="clearAllBtn" title="Clear active jobs and local records">Clear All</button>
       </div>
     </div>
 
@@ -804,12 +825,12 @@
   <!-- DASHBOARD VIEW -->
   <main class="container" id="dashboardView">
     <h1 class="page-title">Production Dashboard</h1>
-    <p class="page-subtitle">Active production jobs</p>
+    <p class="page-subtitle">Only lines with jobs you create are shown here</p>
 
     <section class="stats-grid">
       <div class="stat-card">
-        <div class="stat-label">Production Lines</div>
-        <div class="stat-value" id="statLines">9</div>
+        <div class="stat-label">Active Lines Shown</div>
+        <div class="stat-value" id="statLines">0</div>
       </div>
       <div class="stat-card">
         <div class="stat-label">Current Jobs</div>
@@ -825,7 +846,7 @@
       </div>
     </section>
 
-    <h2 class="section-title">Current Production Jobs</h2>
+    <h2 class="section-title">Created Production Jobs</h2>
     <section class="lines-grid" id="linesGrid"></section>
   </main>
 
@@ -839,20 +860,33 @@
         <h2 class="form-section-title first">Job Information</h2>
         <div class="form-grid-3">
           <div class="field">
-            <label for="productionLine">Production Line *</label>
+            <label class="field-label" for="productionLine">Production Line *</label>
             <select id="productionLine" name="productionLine" required></select>
           </div>
           <div class="field">
-            <label for="jobName">Job Name *</label>
+            <label class="field-label" for="jobName">Job Name *</label>
             <input type="text" id="jobName" name="jobName" placeholder="Enter job or bottle name" required />
           </div>
           <div class="field">
-            <label for="jobOnDate">Job On Date *</label>
+            <label class="field-label" for="jobOnDate">Job On Date *</label>
             <input type="date" id="jobOnDate" name="jobOnDate" required />
           </div>
           <div class="field">
-            <label for="jobOffDate">Job Off Date</label>
+            <label class="field-label" for="jobOffDate">Job Off Date</label>
             <input type="date" id="jobOffDate" name="jobOffDate" />
+          </div>
+          <div class="field">
+            <span class="field-label">Job Status</span>
+            <div class="radio-group" role="radiogroup" aria-label="Job Status">
+              <label class="radio-option">
+                <input type="radio" name="jobStatus" value="Created" checked />
+                Created
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="jobStatus" value="Completed" />
+                Completed
+              </label>
+            </div>
           </div>
         </div>
 
@@ -860,18 +894,18 @@
         <div class="form-grid-3" id="technicalParamsGrid"></div>
 
         <div class="field full-width">
-          <label for="defects">Defects / Corrective Actions</label>
+          <label class="field-label" for="defects">Defects / Corrective Actions</label>
           <textarea id="defects" name="defects" placeholder="Enter Defects / Corrective Actions"></textarea>
         </div>
 
         <div class="field full-width">
-          <label for="remarks">Remarks</label>
+          <label class="field-label" for="remarks">Remarks</label>
           <textarea id="remarks" name="remarks" placeholder="Enter Remarks"></textarea>
         </div>
 
         <div class="form-footer">
           <button type="button" class="btn btn-light" id="cancelFormBtn">Cancel</button>
-          <button type="reset" class="btn btn-light">Clear Form</button>
+          <button type="button" class="btn btn-light" id="clearFormBtn">Clear Form</button>
           <button type="button" class="btn btn-success" id="shareDraftReportBtn">Full Report / Share</button>
           <button type="submit" class="btn btn-primary">Save &amp; Go to Dashboard</button>
         </div>
@@ -891,19 +925,19 @@
 
       <div class="history-filters">
         <div class="field">
-          <label for="historySearchInput">Search (Job Name, Line, Date, Remarks, etc.)</label>
-          <input type="text" id="historySearchInput" placeholder="e.g. Line 30, 500ml Bottle, 2026-12-21..." />
+          <label class="field-label" for="historySearchInput">Search (Job Name, Line, Date, Remarks, etc.)</label>
+          <input type="text" id="historySearchInput" placeholder="e.g. Line 30, 500ml Bottle, 2026-12-22..." />
         </div>
         <div class="field">
-          <label for="historyLineFilter">Production Line</label>
+          <label class="field-label" for="historyLineFilter">Production Line</label>
           <select id="historyLineFilter"></select>
         </div>
         <div class="field">
-          <label for="historyDateFilter">Job On Date</label>
+          <label class="field-label" for="historyDateFilter">Job On Date</label>
           <input type="date" id="historyDateFilter" />
         </div>
         <div class="field">
-          <label for="historyStatusFilter">Status</label>
+          <label class="field-label" for="historyStatusFilter">Status</label>
           <select id="historyStatusFilter">
             <option value="">All Statuses</option>
             <option value="Created">Created</option>
@@ -925,7 +959,7 @@
     Haldyn Glass Limited | Production Job Change Management System
   </footer>
 
-  <!-- Full Report / Share Modal (Official Job Change Card Format) -->
+  <!-- Full Report / Share Modal -->
   <div class="modal-backdrop" id="shareModal">
     <div class="modal modal-wide">
       <div class="modal-header">
@@ -945,7 +979,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const STORAGE_KEY = "haldyn_job_change_state_v2";
+    const STORAGE_KEY = "haldyn_job_change_state_v3";
 
     const LINES = [
       "Line 30", "Line 31", "Line 32",
@@ -955,10 +989,13 @@
 
     const DROPDOWN_OPTIONS = {
       "Process": ["", "NNPB", "BB", "PB", "Other"],
-      "Feeder Type": ["", "Single Gob", "Double Gob", "Triple Gob", "Quad Gob"],
-      "HE Coating (Y/N)": ["", "Yes", "No"],
-      "CE Coating (Y/N)": ["", "Yes", "No"],
-      "DFE (Y/N)": ["", "Yes", "No"]
+      "Feeder Type": ["", "Single Gob", "Double Gob", "Triple Gob", "Quad Gob"]
+    };
+
+    const RADIO_FIELDS = {
+      "HE Coating (Y/N)": ["Yes", "No", "N/A"],
+      "CE Coating (Y/N)": ["Yes", "No", "N/A"],
+      "DFE (Y/N)": ["Yes", "No", "N/A"]
     };
 
     const TECHNICAL_FIELDS = [
@@ -998,6 +1035,7 @@
       activeJobs: {},
       history: [],
       todayCount: 0,
+      todayKey: new Date().toISOString().slice(0, 10),
       totalCount: 0
     });
 
@@ -1005,7 +1043,17 @@
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return defaultState();
-        return { ...defaultState(), ...JSON.parse(raw) };
+        const parsed = JSON.parse(raw);
+        const base = defaultState();
+        const today = new Date().toISOString().slice(0, 10);
+        return {
+          ...base,
+          ...parsed,
+          activeJobs: parsed.activeJobs && typeof parsed.activeJobs === "object" ? parsed.activeJobs : {},
+          history: Array.isArray(parsed.history) ? parsed.history : [],
+          todayCount: parsed.todayKey === today ? (parsed.todayCount || 0) : 0,
+          todayKey: today
+        };
       } catch {
         return defaultState();
       }
@@ -1015,7 +1063,7 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch {
-        // Ignore storage errors in restricted modes
+        // Ignore storage errors
       }
     }
 
@@ -1038,6 +1086,7 @@
     const historyDateFilter = document.getElementById("historyDateFilter");
     const historyStatusFilter = document.getElementById("historyStatusFilter");
     const historyCountText = document.getElementById("historyCountText");
+    const historyList = document.getElementById("historyList");
 
     const shareModal = document.getElementById("shareModal");
     const jccReportContainer = document.getElementById("jccReportContainer");
@@ -1063,25 +1112,47 @@
         .replace(/"/g, "&quot;");
     }
 
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("clockText").textContent = now.toLocaleString("en-IN", {
+        dateStyle: "medium",
+        timeStyle: "short"
+      });
+    }
+
     function buildTechnicalFields() {
       technicalParamsGrid.innerHTML = TECHNICAL_FIELDS.map(label => {
         const id = slugify(label);
+        if (RADIO_FIELDS[label]) {
+          const radios = RADIO_FIELDS[label].map(opt => `
+            <label class="radio-option">
+              <input type="radio" name="${escapeHtml(label)}" value="${escapeHtml(opt)}" />
+              ${escapeHtml(opt)}
+            </label>
+          `).join("");
+          return `
+            <div class="field">
+              <span class="field-label">${escapeHtml(label)}</span>
+              <div class="radio-group" role="radiogroup" aria-label="${escapeHtml(label)}">${radios}</div>
+            </div>
+          `;
+        }
         if (DROPDOWN_OPTIONS[label]) {
           const opts = DROPDOWN_OPTIONS[label].map(opt => {
             const text = opt === "" ? `Select ${label}` : opt;
-            return `<option value="${opt}">${text}</option>`;
+            return `<option value="${escapeHtml(opt)}">${escapeHtml(text)}</option>`;
           }).join("");
           return `
             <div class="field">
-              <label for="${id}">${label}</label>
-              <select id="${id}" name="${label}">${opts}</select>
+              <label class="field-label" for="${id}">${escapeHtml(label)}</label>
+              <select id="${id}" name="${escapeHtml(label)}">${opts}</select>
             </div>
           `;
         }
         return `
           <div class="field">
-            <label for="${id}">${label}</label>
-            <input type="text" id="${id}" name="${label}" placeholder="Enter ${label}" />
+            <label class="field-label" for="${id}">${escapeHtml(label)}</label>
+            <input type="text" id="${id}" name="${escapeHtml(label)}" placeholder="Enter ${escapeHtml(label)}" />
           </div>
         `;
       }).join("");
@@ -1097,6 +1168,87 @@
         LINES.map(l => `<option value="${l}">${l}</option>`).join("");
     }
 
+    function setRadioValue(name, value) {
+      const inputs = document.querySelectorAll(`input[type="radio"][name="${CSS.escape(name)}"]`);
+      let matched = false;
+      inputs.forEach(input => {
+        input.checked = Boolean(value) && input.value === value;
+        if (input.checked) matched = true;
+      });
+      if (!matched && name === "jobStatus") {
+        const created = document.querySelector('input[type="radio"][name="jobStatus"][value="Created"]');
+        if (created) created.checked = true;
+      }
+    }
+
+    function getRadioValue(name) {
+      const checked = document.querySelector(`input[type="radio"][name="${CSS.escape(name)}"]:checked`);
+      return checked ? checked.value : "";
+    }
+
+    function clearForm() {
+      document.getElementById("checkSheetForm").reset();
+      document.getElementById("jobOnDate").value = new Date().toISOString().slice(0, 10);
+      setRadioValue("jobStatus", "Created");
+      Object.keys(RADIO_FIELDS).forEach(label => setRadioValue(label, ""));
+    }
+
+    function populateFormFromRecord(record) {
+      clearForm();
+      if (!record) return;
+      productionLineSelect.value = record.line || "";
+      document.getElementById("jobName").value = record.jobName || "";
+      document.getElementById("jobOnDate").value = record.jobOnDate || new Date().toISOString().slice(0, 10);
+      document.getElementById("jobOffDate").value = record.jobOffDate || "";
+      setRadioValue("jobStatus", record.status || "Created");
+      document.getElementById("defects").value = record.defects || "";
+      document.getElementById("remarks").value = record.remarks || "";
+
+      const params = record.params || {};
+      TECHNICAL_FIELDS.forEach(label => {
+        const val = params[label] || "";
+        if (RADIO_FIELDS[label]) {
+          setRadioValue(label, val);
+        } else {
+          const el = document.getElementById(slugify(label));
+          if (el) el.value = val;
+        }
+      });
+    }
+
+    function collectFormRecord() {
+      const params = {};
+      TECHNICAL_FIELDS.forEach(label => {
+        if (RADIO_FIELDS[label]) {
+          params[label] = getRadioValue(label);
+        } else {
+          const el = document.getElementById(slugify(label));
+          params[label] = el ? el.value.trim() : "";
+        }
+      });
+
+      const line = productionLineSelect.value.trim();
+      const jobName = document.getElementById("jobName").value.trim();
+      const jobOnDate = document.getElementById("jobOnDate").value;
+      const jobOffDate = document.getElementById("jobOffDate").value;
+      const status = getRadioValue("jobStatus") || "Created";
+      const defects = document.getElementById("defects").value.trim();
+      const remarks = document.getElementById("remarks").value.trim();
+
+      return {
+        id: "JCC-" + Date.now(),
+        line,
+        jobName,
+        jobOnDate,
+        jobOffDate,
+        status,
+        defects,
+        remarks,
+        params,
+        createdAt: new Date().toISOString()
+      };
+    }
+
     function showDashboard() {
       jobFormView.classList.add("hidden");
       formHeaderControls.classList.add("hidden");
@@ -1104,6 +1256,7 @@
       historyHeaderControls.classList.add("hidden");
       dashboardView.classList.remove("hidden");
       dashboardHeaderControls.classList.remove("hidden");
+      renderDashboard();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -1119,9 +1272,12 @@
     }
 
     function openJobForm(selectedLine = "") {
-      document.getElementById("checkSheetForm").reset();
-      document.getElementById("jobOnDate").value = new Date().toISOString().slice(0, 10);
-      productionLineSelect.value = selectedLine;
+      clearForm();
+      if (selectedLine && state.activeJobs[selectedLine]) {
+        populateFormFromRecord(state.activeJobs[selectedLine]);
+      } else {
+        productionLineSelect.value = selectedLine;
+      }
 
       dashboardView.classList.add("hidden");
       dashboardHeaderControls.classList.add("hidden");
@@ -1130,6 +1286,47 @@
       jobFormView.classList.remove("hidden");
       formHeaderControls.classList.remove("hidden");
       window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderDashboard() {
+      const activeEntries = Object.entries(state.activeJobs).filter(([, job]) => Boolean(job));
+
+      document.getElementById("statLines").textContent = String(activeEntries.length);
+      document.getElementById("statCurrentJobs").textContent = String(activeEntries.length);
+      document.getElementById("statToday").textContent = String(state.todayCount || 0);
+      document.getElementById("statTotal").textContent = String(state.totalCount || state.history.length || 0);
+
+      if (activeEntries.length === 0) {
+        linesGrid.innerHTML = `
+          <div class="empty-state">
+            <p>No production jobs created yet.</p>
+            <button class="btn btn-primary" id="emptyCreateJobBtn">+ Create First Job Change</button>
+          </div>
+        `;
+        document.getElementById("emptyCreateJobBtn")?.addEventListener("click", () => openJobForm(""));
+        return;
+      }
+
+      linesGrid.innerHTML = activeEntries.map(([line, job]) => {
+        const badgeClass = job.status === "Completed" ? "badge-completed" : "badge-created";
+        return `
+          <div class="line-card">
+            <div>
+              <div class="line-header">
+                <span class="line-name">${escapeHtml(line)}</span>
+                <span class="badge ${badgeClass}">${escapeHtml(job.status || "Created")}</span>
+              </div>
+              <div class="line-status">${escapeHtml(job.jobName || "Untitled Job")}</div>
+              <div class="line-hint">On: ${escapeHtml(job.jobOnDate || "-")}${job.jobOffDate ? ` · Off: ${escapeHtml(job.jobOffDate)}` : ""}</div>
+            </div>
+            <div class="line-actions">
+              <button class="btn btn-light" data-action="edit" data-line="${escapeHtml(line)}">Edit</button>
+              <button class="btn btn-success" data-action="report" data-line="${escapeHtml(line)}">Report</button>
+              <button class="btn btn-danger" data-action="remove" data-line="${escapeHtml(line)}">Remove</button>
+            </div>
+          </div>
+        `;
+      }).join("");
     }
 
     function lookupParam(params, keys) {
@@ -1154,149 +1351,80 @@
       const basicDetails = [
         ["Machine", record.line || val(["Machine"])],
         ["Job", record.jobName || val(["Job"])],
-        ["No. of Sections", val(["No. of Sections", "Sections"])],
+        ["Status", record.status || "Created"],
         ["Job On Date", record.jobOnDate || val(["Job On Date"])],
         ["Job Off Date", record.jobOffDate || val(["Job Off Date"])],
-        ["S/G, D/G, T/G", val(["S/G, D/G, T/G", "Feeder Type"])],
-        ["Design Weight (Grams)", val(["Design Weight (g)", "Design Weight (Grams)"])],
-        ["Speed (BPM)", val(["Speed (BPM)"])],
-        ["Colour", val(["Colour", "Color"])],
-        ["Operational Weight (Grams)", val(["Operational Weight (g)", "Operational Weight (Grams)"])],
-        ["Process", val(["Process"])],
-        ["Best Efficiency", val(["Best Efficiency"])],
+        ["Design Weight (g)", val(["Design Weight (g)"])],
+        ["Operational Weight (g)", val(["Operational Weight (g)"])],
         ["Finish", val(["Finish"])],
-        ["Foreheart Draw (MT)", val(["Foreheart Draw (MT)"])],
-        ["Date", record.jobOnDate || val(["Date"])],
-        ["Feeder Type", val(["Feeder Type"])],
-        ["Furnace Draw (MT)", val(["Furnace Draw (MT)"])],
-        ["Temperature", val(["Temperature"])]
+        ["Speed (BPM)", val(["Speed (BPM)"])],
+        ["Process", val(["Process"])],
+        ["Feeder Type", val(["Feeder Type"])]
       ];
 
       const feederTubeSettings = [
         ["Orifice Ring (mm)", val(["Orifice Ring (mm)"])],
-        ["Cooling Wind Arrangement", val(["Cooling Wind Arrangement"])],
-        ["Equalizing", val(["Equalizing"])],
         ["Tube Height (inches)", val(["Tube Height (inches)"])],
         ["Plunger Height (inches)", val(["Plunger Height (inches)"])],
         ["Shear Cam", val(["Shear Cam"])],
         ["Plunger Cam", val(["Plunger Cam"])],
         ["Scoop Size", val(["Scoop Size"])],
         ["Trough Size", val(["Trough Size"])],
-        ["Deflector (inches)", val(["Deflector (inches)"])],
-        ["Event Timing", val(["Event Timing"])]
+        ["Deflector (inches)", val(["Deflector (inches)"])]
       ];
 
-      const eventTimings = EVENT_TIMING_ROWS.map(name => {
-        const parsed = parseOnOff(val([name]));
-        return [name, parsed.on, parsed.off];
-      });
-
-      const machineSideAndPressures = [
-        ["Blank Side", val(["Blank Side"])],
-        ["Blow Side", val(["Blow Side"])],
-        ["Firing Order", val(["Firing Order"])],
-        ["Conveyor Order", val(["Conveyor Order"])],
-        ["Machine Setting", val(["Machine Setting"])],
+      const pressures = [
         ["Final Blow Pressure (bar)", val(["Final Blow Pressure (bar)"])],
         ["Settle Blow Pressure (bar)", val(["Settle Blow Pressure (bar)"])],
         ["Counter Blow Pressure (bar)", val(["Counter Blow Pressure (bar)"])],
         ["Plunger Up Pressure (bar)", val(["Plunger Up Pressure (bar)"])],
         ["Cooling Blower Pressure (mmH20)", val(["Cooling Blower Pressure (mmH20)"])],
-        ["Finish Cooling Pressure (bar)", val(["Finish Cooling Pressure (bar)"])],
-        ["Machine Phase", val(["Machine Phase"])],
-        ["Distributor Phase", val(["Distributor Phase"])],
-        ["Pusher Phase", val(["Pusher Phase"])]
+        ["Finish Cooling Pressure (bar)", val(["Finish Cooling Pressure (bar)"])]
       ];
 
-      const equipmentAndColdEnd = [
-        ["Blank Holder", val(["Blank Holder"])],
-        ["Mould Holder", val(["Mould Holder"])],
-        ["Neck Ring Arm", val(["Neck Ring Arm"])],
-        ["Funnel Arm", val(["Funnel Arm"])],
-        ["Pocket Size / Plain", val(["Pocket Size / Plain"])],
-        ["Blank Contact", val(["Blank Contact"])],
-        ["Reheat", val(["Reheat"])],
-        ["Blow Contact", val(["Blow Contact"])],
-        ["Process Time", val(["Process Time"])],
+      const coatingsAndConveyor = [
         ["HE Coating (Y/N)", val(["HE Coating (Y/N)"])],
         ["CE Coating (Y/N)", val(["CE Coating (Y/N)"])],
         ["DFE (Y/N)", val(["DFE (Y/N)"])],
         ["Cross Conveyor / Speed", val(["Cross Conveyor / Speed"])],
         ["Stacker Speed", val(["Stacker Speed"])],
-        ["Lehr Speed", val(["Lehr Speed"])]
+        ["Lehr Speed", val(["Lehr Speed"])],
+        ["Machine Setting", val(["Machine Setting"])],
+        ["Firing Order", val(["Firing Order"])],
+        ["Conveyor Order", val(["Conveyor Order"])]
       ];
 
-      return {
-        basicDetails,
-        feederTubeSettings,
-        eventTimings,
-        machineSideAndPressures,
-        equipmentAndColdEnd
-      };
+      const timings = EVENT_TIMING_ROWS.map(rowLabel => {
+        const direct = val([rowLabel]);
+        const parsed = parseOnOff(direct);
+        return { label: rowLabel, on: parsed.on, off: parsed.off };
+      });
+
+      return { basicDetails, feederTubeSettings, pressures, coatingsAndConveyor, timings };
     }
 
-    function renderKeyValueRows(rows) {
-      return rows.map(([label, value]) => {
-        const isBlank = !value || String(value).trim() === "";
+    function renderKvRows(rows) {
+      return rows.map(([label, v]) => {
+        const isBlank = !v;
         return `
           <tr>
             <td class="jcc-label">${escapeHtml(label)}</td>
-            <td class="jcc-val ${isBlank ? "blank" : ""}">${isBlank ? "—" : escapeHtml(value)}</td>
+            <td class="jcc-val ${isBlank ? "blank" : ""}">${isBlank ? "—" : escapeHtml(v)}</td>
           </tr>
         `;
       }).join("");
-    }
-
-    function renderTimingRows(rows) {
-      return rows.map(([label, onVal, offVal]) => {
-        const onBlank = !onVal;
-        const offBlank = !offVal;
-        return `
-          <tr>
-            <td class="jcc-timing-label">${escapeHtml(label)}</td>
-            <td class="jcc-timing-io ${onBlank ? "blank" : ""}">${onBlank ? "—" : escapeHtml(onVal)}</td>
-            <td class="jcc-timing-io ${offBlank ? "blank" : ""}">${offBlank ? "—" : escapeHtml(offVal)}</td>
-          </tr>
-        `;
-      }).join("");
-    }
-
-    function generatePlainTextReport(record, sections) {
-      const lines = [
-        "HALDYN GLASS LIMITED - JOB CHANGE CARD",
-        `Line: ${record.line || "-"} | Job: ${record.jobName || "-"} | Status: ${record.status || "Draft"}`,
-        `Job On: ${record.jobOnDate || "-"} | Job Off: ${record.jobOffDate || "-"}`,
-        "=================================================="
-      ];
-
-      const appendGroup = (title, items) => {
-        lines.push(`\n[${title}]`);
-        items.forEach(([k, v]) => lines.push(`${k}: ${v || "-"}`));
-      };
-
-      appendGroup("Basic Job Details", sections.basicDetails);
-      appendGroup("Feeder & Tube Settings", sections.feederTubeSettings);
-
-      lines.push("\n[Event Timings (In / Out)]");
-      sections.eventTimings.forEach(([k, onVal, offVal]) => {
-        lines.push(`${k}: In=${onVal || "-"} | Out=${offVal || "-"}`);
-      });
-
-      appendGroup("Machine Side & Pressures", sections.machineSideAndPressures);
-      appendGroup("Equipment & Cold End", sections.equipmentAndColdEnd);
-
-      lines.push(`\n[Defects / Corrective Actions]\n${record.defects || "-"}`);
-      lines.push(`\n[Remarks]\n${record.remarks || "-"}`);
-
-      return lines.join("\n");
     }
 
     function openReportModal(record) {
-      const sections = buildSheetSections(record);
-      currentReportText = generatePlainTextReport(record, sections);
+      const { basicDetails, feederTubeSettings, pressures, coatingsAndConveyor, timings } = buildSheetSections(record);
 
-      const defectsText = (record.defects || "").trim();
-      const remarksText = (record.remarks || "").trim();
+      const timingRowsHtml = timings.map(t => `
+        <tr>
+          <td class="jcc-timing-label">${escapeHtml(t.label)}</td>
+          <td class="jcc-timing-io ${t.on ? "" : "blank"}">${t.on ? escapeHtml(t.on) : "—"}</td>
+          <td class="jcc-timing-io ${t.off ? "" : "blank"}">${t.off ? escapeHtml(t.off) : "—"}</td>
+        </tr>
+      `).join("");
 
       jccReportContainer.innerHTML = `
         <div class="jcc-sheet">
@@ -1306,221 +1434,112 @@
             </div>
             <div class="jcc-banner-title">JOB CHANGE CARD</div>
           </div>
-
           <div class="jcc-summary-bar">
-            <span>Line: ${escapeHtml(record.line || "—")}</span>
-            <span>Job: ${escapeHtml(record.jobName || "—")}</span>
-            <span>Job On: ${escapeHtml(record.jobOnDate || "—")}</span>
-            <span>Status: ${escapeHtml(record.status || "Draft")}</span>
+            <span>Line: ${escapeHtml(record.line || "-")}</span>
+            <span>Job: ${escapeHtml(record.jobName || "-")}</span>
+            <span>Status: ${escapeHtml(record.status || "Created")}</span>
+            <span>ID: ${escapeHtml(record.id || "-")}</span>
           </div>
-
           <div class="jcc-grid-2">
             <div class="jcc-col">
               <table class="jcc-table">
-                <tr class="jcc-sec-hdr"><td colspan="2">1. Basic Job Details</td></tr>
-                ${renderKeyValueRows(sections.basicDetails)}
-                <tr class="jcc-sec-hdr"><td colspan="2">2. Feeder &amp; Tube Settings</td></tr>
-                ${renderKeyValueRows(sections.feederTubeSettings)}
+                <tr class="jcc-sec-hdr"><td colspan="2">Job &amp; Basic Details</td></tr>
+                ${renderKvRows(basicDetails)}
+                <tr class="jcc-sec-hdr"><td colspan="2">Feeder &amp; Tube Settings</td></tr>
+                ${renderKvRows(feederTubeSettings)}
+                <tr class="jcc-sec-hdr"><td colspan="2">Pressures</td></tr>
+                ${renderKvRows(pressures)}
               </table>
             </div>
-
             <div class="jcc-col">
               <table class="jcc-table">
-                <tr class="jcc-sec-hdr"><td colspan="3">3. Event Timings (In / Out)</td></tr>
-                <tr class="jcc-col-hdr">
-                  <td>Event</td>
-                  <td style="text-align:center;">In / On</td>
-                  <td style="text-align:center;">Out / Off</td>
-                </tr>
-                ${renderTimingRows(sections.eventTimings)}
+                <tr class="jcc-sec-hdr"><td colspan="3">Event Timing</td></tr>
+                <tr class="jcc-col-hdr"><td>Event</td><td>On</td><td>Off</td></tr>
+                ${timingRowsHtml}
+                <tr class="jcc-sec-hdr"><td colspan="3">Coatings &amp; Conveyor</td></tr>
+                ${coatingsAndConveyor.map(([l, v]) => `
+                  <tr>
+                    <td class="jcc-label">${escapeHtml(l)}</td>
+                    <td colspan="2" class="jcc-val ${v ? "" : "blank"}">${v ? escapeHtml(v) : "—"}</td>
+                  </tr>
+                `).join("")}
               </table>
             </div>
           </div>
-
-          <div class="jcc-grid-2">
-            <div class="jcc-col">
-              <table class="jcc-table">
-                <tr class="jcc-sec-hdr"><td colspan="2">4. Machine Side &amp; Pressures</td></tr>
-                ${renderKeyValueRows(sections.machineSideAndPressures)}
-              </table>
-            </div>
-
-            <div class="jcc-col">
-              <table class="jcc-table">
-                <tr class="jcc-sec-hdr"><td colspan="2">5. Equipment &amp; Cold End</td></tr>
-                ${renderKeyValueRows(sections.equipmentAndColdEnd)}
-              </table>
-            </div>
-          </div>
-
           <table class="jcc-table">
-            <tr class="jcc-sec-hdr"><td>6. Defects / Corrective Actions</td></tr>
+            <tr class="jcc-sec-hdr"><td>Defects / Corrective Actions</td></tr>
           </table>
-          <div class="jcc-memo ${defectsText ? "" : "blank"}">${defectsText ? escapeHtml(defectsText) : "No defects or corrective actions recorded."}</div>
-
+          <div class="jcc-memo ${record.defects ? "" : "blank"}">${record.defects ? escapeHtml(record.defects) : "No defects recorded."}</div>
           <table class="jcc-table">
-            <tr class="jcc-sec-hdr"><td>7. Remarks</td></tr>
+            <tr class="jcc-sec-hdr"><td>Remarks</td></tr>
           </table>
-          <div class="jcc-memo ${remarksText ? "" : "blank"}">${remarksText ? escapeHtml(remarksText) : "No remarks recorded."}</div>
+          <div class="jcc-memo ${record.remarks ? "" : "blank"}">${record.remarks ? escapeHtml(record.remarks) : "No remarks recorded."}</div>
         </div>
       `;
 
+      const lines = [
+        `HALDYN GLASS LIMITED - JOB CHANGE CARD`,
+        `ID: ${record.id} | Line: ${record.line} | Job: ${record.jobName} | Status: ${record.status}`,
+        `Job On: ${record.jobOnDate || "-"} | Job Off: ${record.jobOffDate || "-"}`,
+        ...Object.entries(record.params || {}).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`),
+        record.defects ? `Defects: ${record.defects}` : "",
+        record.remarks ? `Remarks: ${record.remarks}` : ""
+      ].filter(Boolean);
+
+      currentReportText = lines.join("\n");
       shareModal.classList.add("open");
     }
 
-    function collectFormData(status = "Created") {
-      const form = document.getElementById("checkSheetForm");
-      const fd = new FormData(form);
-      const params = {};
-
-      TECHNICAL_FIELDS.forEach(label => {
-        params[label] = (fd.get(label) || "").toString().trim();
-      });
-
-      return {
-        id: "JCC-" + Date.now(),
-        line: (fd.get("productionLine") || "").toString().trim(),
-        jobName: (fd.get("jobName") || "").toString().trim(),
-        jobOnDate: (fd.get("jobOnDate") || "").toString().trim(),
-        jobOffDate: (fd.get("jobOffDate") || "").toString().trim(),
-        defects: (fd.get("defects") || "").toString().trim(),
-        remarks: (fd.get("remarks") || "").toString().trim(),
-        status,
-        createdAt: new Date().toISOString(),
-        params
-      };
-    }
-
-    function completeJobOnLine(line) {
-      const active = state.activeJobs[line];
-      if (!active) return;
-
-      const todayStr = new Date().toISOString().slice(0, 10);
-      active.status = "Completed";
-      if (!active.jobOffDate) active.jobOffDate = todayStr;
-
-      const histIdx = state.history.findIndex(item => item.id === active.id);
-      if (histIdx !== -1) state.history[histIdx] = { ...active };
-
-      delete state.activeJobs[line];
-      syncStateToCloud();
-      renderDashboard();
-      showToast(`${line} job marked as Completed.`);
-    }
-
-    function renderDashboard() {
-      const activeLines = Object.keys(state.activeJobs || {});
-      const historyArr = Array.isArray(state.history) ? state.history : [];
-      const todayStr = new Date().toISOString().slice(0, 10);
-      const createdToday = historyArr.filter(
-        h => (h.createdAt || "").slice(0, 10) === todayStr
-      ).length;
-
-      document.getElementById("statLines").textContent = LINES.length;
-      document.getElementById("statCurrentJobs").textContent = activeLines.length;
-      document.getElementById("statToday").textContent = createdToday;
-      document.getElementById("statTotal").textContent = historyArr.length;
-
-      linesGrid.innerHTML = LINES.map(line => {
-        const job = (state.activeJobs || {})[line];
-        if (!job) {
-          return `
-            <div class="line-card">
-              <div>
-                <div class="line-header">
-                  <span class="line-name">${escapeHtml(line)}</span>
-                  <span class="badge" style="background:#f3f4f6;color:#4b5563;">Idle</span>
-                </div>
-                <div class="line-status">No active job assigned</div>
-                <div class="line-hint">Ready for next production job change</div>
-              </div>
-              <div class="line-actions">
-                <button type="button" class="btn btn-primary" data-action="new" data-line="${escapeHtml(line)}">+ Assign Job</button>
-              </div>
-            </div>
-          `;
-        }
-
-        return `
-          <div class="line-card">
-            <div>
-              <div class="line-header">
-                <span class="line-name">${escapeHtml(line)}</span>
-                <span class="badge badge-active">Running</span>
-              </div>
-              <div class="line-status">${escapeHtml(job.jobName)}</div>
-              <div class="line-hint">
-                On Date: ${escapeHtml(job.jobOnDate || "—")}
-                ${job.params && job.params["Speed (BPM)"] ? ` &bull; ${escapeHtml(job.params["Speed (BPM)"])} BPM` : ""}
-              </div>
-            </div>
-            <div class="line-actions">
-              <button type="button" class="btn btn-light" data-action="view" data-line="${escapeHtml(line)}">View Card</button>
-              <button type="button" class="btn btn-success" data-action="complete" data-line="${escapeHtml(line)}">Complete Job</button>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
     function renderHistoryPage() {
-      const search = historySearchInput.value.trim().toLowerCase();
+      const q = historySearchInput.value.trim().toLowerCase();
       const lineFilter = historyLineFilter.value;
       const dateFilter = historyDateFilter.value;
       const statusFilter = historyStatusFilter.value;
-      const historyArr = Array.isArray(state.history) ? state.history : [];
 
-      const filtered = historyArr.filter(item => {
+      const filtered = state.history.filter(item => {
         if (lineFilter && item.line !== lineFilter) return false;
         if (dateFilter && item.jobOnDate !== dateFilter) return false;
         if (statusFilter && item.status !== statusFilter) return false;
-        if (search) {
-          const blob = [
-            item.line, item.jobName, item.jobOnDate, item.jobOffDate,
-            item.status, item.defects, item.remarks,
-            ...Object.values(item.params || {})
-          ].join(" ").toLowerCase();
-          if (!blob.includes(search)) return false;
+        if (q) {
+          const blob = JSON.stringify(item).toLowerCase();
+          if (!blob.includes(q)) return false;
         }
         return true;
       });
 
-      historyCountText.textContent = `Showing ${filtered.length} of ${historyArr.length} records`;
+      historyCountText.textContent = `Showing ${filtered.length} of ${state.history.length} records`;
 
-      const historyListEl = document.getElementById("historyList");
       if (filtered.length === 0) {
-        historyListEl.innerHTML = `<div class="empty-state"><p>No job change records match your filters.</p></div>`;
+        historyList.innerHTML = `<div class="empty-state"><p>No matching job change records found.</p></div>`;
         return;
       }
 
-      historyListEl.innerHTML = filtered.map(item => {
+      historyList.innerHTML = filtered.map((item, idx) => {
         const badgeClass = item.status === "Completed" ? "badge-completed" : "badge-created";
         return `
           <div class="history-item">
             <div>
               <div class="history-item-title">
-                <strong>${escapeHtml(item.line)}</strong> &mdash; <span>${escapeHtml(item.jobName)}</span>
-                <span class="badge ${badgeClass}">${escapeHtml(item.status)}</span>
+                <strong>${escapeHtml(item.line)}</strong>
+                <span>— ${escapeHtml(item.jobName)}</span>
+                <span class="badge ${badgeClass}">${escapeHtml(item.status || "Created")}</span>
               </div>
-              <div style="font-size:12px;color:var(--muted);">
-                Job On: ${escapeHtml(item.jobOnDate || "—")} |
-                Job Off: ${escapeHtml(item.jobOffDate || "Active")} |
-                Process: ${escapeHtml(item.params?.Process || "—")} |
-                Speed: ${escapeHtml(item.params?.["Speed (BPM)"] || "—")} BPM
+              <div class="line-hint" style="margin-bottom:0;">
+                On: ${escapeHtml(item.jobOnDate || "-")} · ID: ${escapeHtml(item.id)}
               </div>
             </div>
             <div class="line-actions">
-              <button type="button" class="btn btn-primary" data-history-id="${escapeHtml(item.id)}">View / Share Card</button>
+              <button class="btn btn-success" data-history-idx="${idx}">View Report</button>
             </div>
           </div>
         `;
       }).join("");
-    }
 
-    function updateClock() {
-      document.getElementById("clockText").textContent = new Date().toLocaleString("en-IN", {
-        weekday: "short", day: "2-digit", month: "short", year: "numeric",
-        hour: "2-digit", minute: "2-digit", second: "2-digit"
+      historyList.querySelectorAll("[data-history-idx]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const rec = filtered[Number(btn.dataset.historyIdx)];
+          if (rec) openReportModal(rec);
+        });
       });
     }
 
@@ -1530,55 +1549,68 @@
     document.getElementById("backToDashboardBtn").addEventListener("click", showDashboard);
     document.getElementById("historyBackToDashboardBtn").addEventListener("click", showDashboard);
     document.getElementById("cancelFormBtn").addEventListener("click", showDashboard);
-    document.getElementById("logoutBtn").addEventListener("click", () => showToast("Session locked."));
+    document.getElementById("clearFormBtn").addEventListener("click", () => {
+      clearForm();
+      showToast("Form cleared");
+    });
+
+    document.getElementById("clearAllBtn").addEventListener("click", () => {
+      state.activeJobs = {};
+      state.history = [];
+      state.todayCount = 0;
+      state.totalCount = 0;
+      saveState();
+      renderDashboard();
+      showToast("All jobs cleared");
+    });
 
     linesGrid.addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-action]");
       if (!btn) return;
       const { action, line } = btn.dataset;
-      if (action === "new") openJobForm(line);
-      if (action === "view" && state.activeJobs[line]) openReportModal(state.activeJobs[line]);
-      if (action === "complete") completeJobOnLine(line);
+      const job = state.activeJobs[line];
+      if (!job) return;
+
+      if (action === "edit") {
+        openJobForm(line);
+      } else if (action === "report") {
+        openReportModal(job);
+      } else if (action === "remove") {
+        delete state.activeJobs[line];
+        saveState();
+        renderDashboard();
+        showToast(`${line} removed from dashboard`);
+      }
     });
 
     document.getElementById("checkSheetForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      const record = collectFormData("Created");
+      const record = collectFormRecord();
       if (!record.line || !record.jobName || !record.jobOnDate) {
-        showToast("Please fill all required fields (*).");
+        showToast("Please fill Production Line, Job Name, and Job On Date.");
         return;
-      }
-
-      if (!state.activeJobs) state.activeJobs = {};
-      if (!Array.isArray(state.history)) state.history = [];
-
-      if (state.activeJobs[record.line]) {
-        const prev = state.activeJobs[record.line];
-        prev.status = "Completed";
-        if (!prev.jobOffDate) prev.jobOffDate = record.jobOnDate;
-        const idx = state.history.findIndex(h => h.id === prev.id);
-        if (idx !== -1) state.history[idx] = { ...prev };
       }
 
       state.activeJobs[record.line] = record;
       state.history.unshift(record);
-      syncStateToCloud();
-      renderDashboard();
+      state.totalCount = (state.totalCount || 0) + 1;
+      const today = new Date().toISOString().slice(0, 10);
+      if (record.jobOnDate === today) {
+        state.todayCount = (state.todayCount || 0) + 1;
+      }
+      saveState();
+      showToast(`Saved job for ${record.line}`);
       showDashboard();
-      showToast(`Job Change Card saved & synced for ${record.line}.`);
     });
 
     document.getElementById("shareDraftReportBtn").addEventListener("click", () => {
-      openReportModal(collectFormData("Draft Preview"));
+      const record = collectFormRecord();
+      if (!record.line) record.line = "Draft Line";
+      if (!record.jobName) record.jobName = "Draft Job";
+      openReportModal(record);
     });
 
-    document.getElementById("historyList").addEventListener("click", (e) => {
-      const btn = e.target.closest("button[data-history-id]");
-      if (!btn) return;
-      const rec = (state.history || []).find(h => h.id === btn.dataset.historyId);
-      if (rec) openReportModal(rec);
-    });
-
+    // History Filters
     [historySearchInput, historyLineFilter, historyDateFilter, historyStatusFilter].forEach(el => {
       el.addEventListener("input", renderHistoryPage);
       el.addEventListener("change", renderHistoryPage);
@@ -1592,83 +1624,44 @@
       renderHistoryPage();
     });
 
-    document.getElementById("closeShareModal").addEventListener("click", () => shareModal.classList.remove("open"));
-    document.getElementById("closeShareBtn").addEventListener("click", () => shareModal.classList.remove("open"));
+    // Modal Actions
+    const closeModal = () => shareModal.classList.remove("open");
+    document.getElementById("closeShareModal").addEventListener("click", closeModal);
+    document.getElementById("closeShareBtn").addEventListener("click", closeModal);
+    shareModal.addEventListener("click", (e) => {
+      if (e.target === shareModal) closeModal();
+    });
+
     document.getElementById("printReportBtn").addEventListener("click", () => window.print());
 
     document.getElementById("copyReportBtn").addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(currentReportText);
-        showToast("Full text report copied to clipboard.");
+        showToast("Report copied to clipboard");
       } catch {
-        showToast("Unable to copy automatically.");
+        showToast("Could not copy automatically");
       }
     });
 
     document.getElementById("nativeShareBtn").addEventListener("click", async () => {
       if (navigator.share) {
         try {
-          await navigator.share({ title: "Haldyn Glass – Job Change Card", text: currentReportText });
-        } catch {}
+          await navigator.share({ title: "Job Change Card", text: currentReportText });
+        } catch {
+          // User cancelled share
+        }
       } else {
-        await navigator.clipboard.writeText(currentReportText);
-        showToast("Web Share not supported here — report copied instead.");
+        showToast("Use Copy Text Report or Print Card on this device");
       }
     });
 
-    function syncStateToCloud() {
-      saveState();
-      if (window.pushToFirebaseRTDB) {
-        window.pushToFirebaseRTDB(state);
-      }
-    }
-
-    buildTechnicalFields();
-    populateLineSelect();
-    renderDashboard();
+    // Init
     updateClock();
-    setInterval(updateClock, 1000);
-  </script>
-
-  <!-- Firebase Realtime Database Live Sync -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
-
-    const firebaseConfig = {
-      apiKey: "YOUR_API_KEY",
-      authDomain: "haldyn-job-card.firebaseapp.com",
-      databaseURL: "https://haldyn-job-card-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "haldyn-job-card",
-      storageBucket: "haldyn-job-card.firebasestorage.app",
-      messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-      appId: "YOUR_APP_ID"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
-    const stateRef = ref(db, "haldynJobChangeState");
-
-    window.pushToFirebaseRTDB = (newState) => {
-      set(stateRef, {
-        activeJobs: newState.activeJobs || {},
-        history: newState.history || []
-      }).catch(err => console.error("Firebase write error:", err));
-    };
-
-    onValue(stateRef, (snapshot) => {
-      const data = snapshot.val();
-      if (!data) return;
-      state.activeJobs = data.activeJobs || {};
-      state.history = Array.isArray(data.history)
-        ? data.history
-        : Object.values(data.history || {});
-      saveState();
-      renderDashboard();
-      if (!historyView.classList.contains("hidden")) {
-        renderHistoryPage();
-      }
-    });
+    setInterval(updateClock, 30000);
+    populateLineSelect();
+    buildTechnicalFields();
+    clearForm();
+    renderDashboard();
   </script>
 </body>
 </html>
