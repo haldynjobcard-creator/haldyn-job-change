@@ -820,19 +820,6 @@
             <label class="field-label" for="jobOffDate">Job Off Date</label>
             <input type="date" id="jobOffDate" name="jobOffDate" />
           </div>
-          <div class="field">
-            <span class="field-label">Job Status</span>
-            <div class="radio-group" role="radiogroup" aria-label="Job Status">
-              <label class="radio-option">
-                <input type="radio" name="jobStatus" value="Created" checked />
-                Created
-              </label>
-              <label class="radio-option">
-                <input type="radio" name="jobStatus" value="Completed" />
-                Completed
-              </label>
-            </div>
-          </div>
         </div>
 
         <h2 class="form-section-title">Technical Parameters</h2>
@@ -922,7 +909,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const STORAGE_KEY = "haldyn_job_change_state_v5";
+    const STORAGE_KEY = "haldyn_job_change_state_v7";
 
     const LINES = [
       "Line 30", "Line 31", "Line 32",
@@ -1035,7 +1022,6 @@
     const toast = document.getElementById("toast");
 
     let currentReportText = "";
-    let editingLineKey = "";
 
     function showToast(msg) {
       toast.textContent = msg;
@@ -1125,10 +1111,6 @@
           input.checked = Boolean(value) && input.value === value;
         }
       });
-      if (name === "jobStatus" && !getRadioValue("jobStatus")) {
-        const created = document.querySelector('input[type="radio"][name="jobStatus"][value="Created"]');
-        if (created) created.checked = true;
-      }
       syncRadioStyles();
     }
 
@@ -1142,31 +1124,7 @@
     function clearForm() {
       document.getElementById("checkSheetForm").reset();
       document.getElementById("jobOnDate").value = todayStr();
-      setRadioValue("jobStatus", "Created");
       Object.keys(RADIO_FIELDS).forEach(label => setRadioValue(label, ""));
-    }
-
-    function populateFormFromRecord(record) {
-      clearForm();
-      if (!record) return;
-      productionLineSelect.value = record.line || "";
-      document.getElementById("jobName").value = record.jobName || "";
-      document.getElementById("jobOnDate").value = record.jobOnDate || todayStr();
-      document.getElementById("jobOffDate").value = record.jobOffDate || "";
-      setRadioValue("jobStatus", record.status || "Created");
-      document.getElementById("defects").value = record.defects || "";
-      document.getElementById("remarks").value = record.remarks || "";
-
-      const params = record.params || {};
-      TECHNICAL_FIELDS.forEach(label => {
-        const val = params[label] || "";
-        if (RADIO_FIELDS[label]) {
-          setRadioValue(label, val);
-        } else {
-          const el = document.getElementById(slugify(label));
-          if (el) el.value = val;
-        }
-      });
     }
 
     function collectFormRecord() {
@@ -1184,7 +1142,6 @@
       const jobName = document.getElementById("jobName").value.trim();
       const jobOnDate = document.getElementById("jobOnDate").value;
       const jobOffDate = document.getElementById("jobOffDate").value;
-      const status = getRadioValue("jobStatus") || "Created";
       const defects = document.getElementById("defects").value.trim();
       const remarks = document.getElementById("remarks").value.trim();
 
@@ -1194,7 +1151,7 @@
         jobName,
         jobOnDate,
         jobOffDate,
-        status,
+        status: "Created",
         defects,
         remarks,
         params,
@@ -1225,13 +1182,8 @@
     }
 
     function openJobForm(selectedLine = "") {
-      editingLineKey = selectedLine || "";
       clearForm();
-      if (selectedLine && state.activeJobs[selectedLine]) {
-        populateFormFromRecord(state.activeJobs[selectedLine]);
-      } else {
-        productionLineSelect.value = selectedLine;
-      }
+      productionLineSelect.value = selectedLine;
 
       dashboardView.classList.add("hidden");
       dashboardHeaderControls.classList.add("hidden");
@@ -1262,7 +1214,8 @@
       }
 
       linesGrid.innerHTML = activeEntries.map(([line, job]) => {
-        const badgeClass = job.status === "Completed" ? "badge-completed" : "badge-created";
+        const isCompleted = job.status === "Completed";
+        const badgeClass = isCompleted ? "badge-completed" : "badge-created";
         return `
           <div class="line-card">
             <div>
@@ -1274,7 +1227,7 @@
               <div class="line-hint">On: ${escapeHtml(job.jobOnDate || "-")}${job.jobOffDate ? ` · Off: ${escapeHtml(job.jobOffDate)}` : ""}</div>
             </div>
             <div class="line-actions">
-              <button type="button" class="btn btn-light" data-action="edit" data-line="${escapeHtml(line)}">Edit</button>
+              <button type="button" class="btn btn-primary" data-action="complete" data-line="${escapeHtml(line)}" ${isCompleted ? "disabled" : ""}>${isCompleted ? "Completed" : "Complete"}</button>
               <button type="button" class="btn btn-success" data-action="report" data-line="${escapeHtml(line)}">Report</button>
               <button type="button" class="btn btn-danger" data-action="remove" data-line="${escapeHtml(line)}">Remove</button>
             </div>
@@ -1474,7 +1427,7 @@
                 <span class="badge ${badgeClass}">${escapeHtml(item.status || "Created")}</span>
               </div>
               <div class="line-hint" style="margin-bottom:0;">
-                On: ${escapeHtml(item.jobOnDate || "-")} · ID: ${escapeHtml(item.id)}
+                On: ${escapeHtml(item.jobOnDate || "-")}${item.jobOffDate ? ` · Off: ${escapeHtml(item.jobOffDate)}` : ""} · ID: ${escapeHtml(item.id)}
               </div>
             </div>
             <div class="line-actions">
@@ -1513,9 +1466,21 @@
       const job = state.activeJobs[line];
       if (!job) return;
 
-      if (action === "edit") openJobForm(line);
-      else if (action === "report") openReportModal(job);
-      else if (action === "remove") {
+      if (action === "complete") {
+        const completedJob = {
+          ...job,
+          status: "Completed",
+          jobOffDate: job.jobOffDate || todayStr()
+        };
+        state.activeJobs[line] = completedJob;
+        const histIdx = state.history.findIndex(h => h.id === job.id);
+        if (histIdx !== -1) state.history[histIdx] = completedJob;
+        saveState();
+        renderDashboard();
+        showToast(`${line} marked as Completed`);
+      } else if (action === "report") {
+        openReportModal(job);
+      } else if (action === "remove") {
         delete state.activeJobs[line];
         saveState();
         renderDashboard();
@@ -1531,17 +1496,12 @@
         return;
       }
 
-      if (editingLineKey && editingLineKey !== record.line) {
-        delete state.activeJobs[editingLineKey];
-      }
-
       state.activeJobs[record.line] = record;
       state.history.unshift(record);
       state.totalCount = (state.totalCount || 0) + 1;
       if (record.jobOnDate === todayStr()) {
         state.todayCount = (state.todayCount || 0) + 1;
       }
-      editingLineKey = "";
       saveState();
       showToast(`Live dashboard updated for ${record.line}`);
       showDashboard();
